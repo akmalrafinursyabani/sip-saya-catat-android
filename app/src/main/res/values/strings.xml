@@ -54,6 +54,18 @@
     <string name="language_id">ID</string>
     <string name="cd_language_toggle">Switch language between English and Bahasa Indonesia</string>
 
+    <!-- Note Editor Screen -->
+    <string name="editor_title_placeholder">Note title</string>
+    <string name="editor_block_placeholder">Start writing…</string>
+    <string name="editor_heading_placeholder">Heading…</string>
+    <string name="editor_status_saving">Saving…</string>
+    <string name="editor_status_saved_local">Saved on device</string>
+    <string name="editor_add_block">Add paragraph</string>
+    <string name="cd_navigate_back">Back to notes</string>
+    <string name="cd_delete_current_note">Delete this note</string>
+    <string name="cd_add_block">Add a new text block</string>
+    <string name="cd_remove_block">Remove block</string>
+
     <string name="error_note_missing_device_signed_in">This note doesn\'t exist on this device yet.</string>
     <string name="error_note_missing_device_guest">This note isn\'t saved on this device.</string>
     <string name="error_note_missing_everywhere">We couldn\'t find this note — it may have been deleted on another device.</string>
