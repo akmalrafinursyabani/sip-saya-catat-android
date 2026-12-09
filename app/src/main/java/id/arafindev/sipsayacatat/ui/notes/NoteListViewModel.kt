@@ -41,9 +41,10 @@ class NoteListViewModel(private val noteRepository: NoteRepository, private val 
         searchQuery.value = query
     }
 
-    fun onCreateNote(defaultTitle: String = "") {
+    fun onCreateNote(defaultTitle: String = "", onCreated: (String) -> Unit = {}) {
         viewModelScope.launch {
-            noteRepository.createLocalNote(title = defaultTitle)
+            val created = noteRepository.createLocalNote(title = defaultTitle)
+            onCreated(created.id)
         }
     }
 

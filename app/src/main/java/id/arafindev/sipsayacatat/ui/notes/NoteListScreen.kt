@@ -40,7 +40,6 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -59,7 +58,6 @@ import id.arafindev.sipsayacatat.domain.model.Note
 import id.arafindev.sipsayacatat.domain.model.SyncStatus
 import id.arafindev.sipsayacatat.domain.model.TextSpan
 import id.arafindev.sipsayacatat.ui.theme.SipSayaCatatTheme
-import kotlinx.coroutines.launch
 
 @Composable
 fun NoteListScreen(
@@ -70,27 +68,15 @@ fun NoteListScreen(
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val snackbarHostState = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
-    val editorComingSoonMsg = stringResource(R.string.note_editor_coming_soon)
 
     NoteListContent(
         uiState = uiState,
         currentLanguageTag = currentLanguageTag,
-        snackbarHostState = snackbarHostState,
         onSearchQueryChange = viewModel::onSearchQueryChange,
         onCreateNote = {
-            viewModel.onCreateNote()
-            scope.launch {
-                snackbarHostState.showSnackbar(editorComingSoonMsg)
-            }
+            viewModel.onCreateNote(onCreated = onNoteClick)
         },
-        onNoteClick = { noteId ->
-            onNoteClick(noteId)
-            scope.launch {
-                snackbarHostState.showSnackbar(editorComingSoonMsg)
-            }
-        },
+        onNoteClick = onNoteClick,
         onDeleteNote = viewModel::onDeleteNote,
         onToggleLanguage = onToggleLanguage,
         modifier = modifier

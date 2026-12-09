@@ -1,0 +1,236 @@
+package id.arafindev.sipsayacatat.ui.editor
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import id.arafindev.sipsayacatat.data.repository.NoteRepositoryImpl
+import id.arafindev.sipsayacatat.domain.model.BlockType
+import id.arafindev.sipsayacatat.domain.model.InlineStyle
+import id.arafindev.sipsayacatat.domain.model.Note
+import id.arafindev.sipsayacatat.domain.repository.NoteRepository
+import id.arafindev.sipsayacatat.domain.richtext.DocumentEditor
+import id.arafindev.sipsayacatat.domain.richtext.SpanStyleEditor
+import java.util.UUID
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+class NoteEditorViewModel(
+    private val noteId: String,
+    private val noteRepository: NoteRepository,
+    private val isGuestMode: Boolean = true,
+    private val autoSaveDebounceMs: Long = DEFAULT_AUTOSAVE_DEBOUNCE_MS,
+    private val blockIdGenerator: () -> String = { "blk_${UUID.randomUUID().toString().take(8)}" }
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(
+        NoteEditorUiState(isLoading = true, noteId = noteId, isGuestMode = isGuestMode)
+    )
+    val uiState: StateFlow<NoteEditorUiState> = _uiState.asStateFlow()
+
+    private var loadedNote: Note? = null
+    private var autoSaveJob: Job? = null
+    private var hasUnsavedChanges: Boolean = false
+
+    init {
+        loadNote()
+    }
+
+    private fun loadNote() {
+        viewModelScope.launch {
+            val note = noteRepository.getNoteById(noteId)
+            if (note == null) {
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        isMissingOnDevice = true
+                    )
+                }
+            } else {
+                loadedNote = note
+                val normalizedBlocks = note.blocks
+                    .ifEmpty { Note.defaultEmptyBlocks() }
+                    .map { it.copy(spans = SpanStyleEditor.normalize(it.spans)) }
+                val initialCursor = DocumentEditor.plainText(normalizedBlocks).length
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        isMissingOnDevice = false,
+                        noteId = note.id,
+                        title = note.title,
+                        blocks = normalizedBlocks,
+                        selectionStart = initialCursor,
+                        selectionEnd = initialCursor,
+                        activeTypingStyles = DocumentEditor.activeStylesAt(
+                            normalizedBlocks,
+                            initialCursor,
+                            initialCursor
+                        ),
+                        saveStatus = EditorSaveStatus.SAVED
+                    )
+                }
+            }
+        }
+    }
+
+    fun onTitleChange(newTitle: String) {
+        val clamped = newTitle.take(NoteRepositoryImpl.MAX_TITLE_LENGTH)
+        _uiState.update { it.copy(title = clamped, saveStatus = EditorSaveStatus.SAVING) }
+        scheduleAutoSave()
+    }
+
+    fun onDocumentSelectionChange(start: Int, end: Int) {
+        _uiState.update { state ->
+            val activeStyles = DocumentEditor.activeStylesAt(state.blocks, start, end)
+            state.copy(
+                selectionStart = start,
+                selectionEnd = end,
+                activeTypingStyles = activeStyles
+            )
+        }
+    }
+
+    fun onDocumentTextChange(newText: String, selectionStart: Int, selectionEnd: Int) {
+        _uiState.update { state ->
+            val updatedBlocks = DocumentEditor.applyDocumentDiff(
+                blocks = state.blocks,
+                newText = newText,
+                activeTypingStyles = state.activeTypingStyles,
+                blockIdGenerator = blockIdGenerator
+            )
+            val refreshedStyles = if (newText.endsWith('\n') ||
+                (
+                    selectionStart > 0 &&
+                        selectionStart <= newText.length &&
+                        newText[selectionStart - 1] == '\n'
+                    )
+            ) {
+                emptySet()
+            } else {
+                state.activeTypingStyles
+            }
+            state.copy(
+                blocks = updatedBlocks,
+                selectionStart = selectionStart,
+                selectionEnd = selectionEnd,
+                activeTypingStyles = refreshedStyles,
+                saveStatus = EditorSaveStatus.SAVING
+            )
+        }
+        scheduleAutoSave()
+    }
+
+    fun onChangeBlockType(newType: BlockType) {
+        _uiState.update { state ->
+            val updatedBlocks = DocumentEditor.changeBlockType(
+                blocks = state.blocks,
+                selectionStart = state.selectionStart,
+                selectionEnd = state.selectionEnd,
+                newType = newType
+            )
+            state.copy(
+                blocks = updatedBlocks,
+                saveStatus = EditorSaveStatus.SAVING
+            )
+        }
+        scheduleAutoSave()
+    }
+
+    fun onToggleInlineStyle(style: InlineStyle) {
+        var didMutateSpans = false
+        _uiState.update { state ->
+            val hasSelection = state.selectionStart != state.selectionEnd
+            if (hasSelection) {
+                didMutateSpans = true
+                val updatedBlocks = DocumentEditor.toggleStyle(
+                    blocks = state.blocks,
+                    selectionStart = state.selectionStart,
+                    selectionEnd = state.selectionEnd,
+                    style = style
+                )
+                val refreshedStyles = DocumentEditor.activeStylesAt(
+                    blocks = updatedBlocks,
+                    selectionStart = state.selectionStart,
+                    selectionEnd = state.selectionEnd
+                )
+                state.copy(
+                    blocks = updatedBlocks,
+                    activeTypingStyles = refreshedStyles,
+                    saveStatus = EditorSaveStatus.SAVING
+                )
+            } else {
+                val toggledTyping = if (style in state.activeTypingStyles) {
+                    state.activeTypingStyles - style
+                } else {
+                    state.activeTypingStyles + style
+                }
+                state.copy(activeTypingStyles = toggledTyping)
+            }
+        }
+        if (didMutateSpans) {
+            scheduleAutoSave()
+        }
+    }
+
+    fun onDeleteCurrentNote(onDeleted: () -> Unit) {
+        autoSaveJob?.cancel()
+        hasUnsavedChanges = false
+        viewModelScope.launch {
+            noteRepository.softDeleteNote(noteId)
+            onDeleted()
+        }
+    }
+
+    fun flushSaveNow() {
+        autoSaveJob?.cancel()
+        if (!hasUnsavedChanges) return
+        viewModelScope.launch {
+            persistCurrentState()
+        }
+    }
+
+    private fun scheduleAutoSave() {
+        hasUnsavedChanges = true
+        autoSaveJob?.cancel()
+        autoSaveJob = viewModelScope.launch {
+            delay(autoSaveDebounceMs)
+            persistCurrentState()
+        }
+    }
+
+    private suspend fun persistCurrentState() {
+        val base = loadedNote ?: return
+        val state = _uiState.value
+        val updated = base.copy(
+            title = state.title,
+            blocks = state.blocks
+        )
+        noteRepository.saveNote(updated)
+        loadedNote = updated
+        hasUnsavedChanges = false
+        _uiState.update { it.copy(saveStatus = EditorSaveStatus.SAVED) }
+    }
+
+    override fun onCleared() {
+        autoSaveJob?.cancel()
+        super.onCleared()
+    }
+
+    class Factory(private val noteId: String, private val noteRepository: NoteRepository) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            require(modelClass.isAssignableFrom(NoteEditorViewModel::class.java)) {
+                "Unknown ViewModel class: ${modelClass.name}"
+            }
+            return NoteEditorViewModel(noteId = noteId, noteRepository = noteRepository) as T
+        }
+    }
+
+    companion object {
+        const val DEFAULT_AUTOSAVE_DEBOUNCE_MS = 600L
+    }
+}

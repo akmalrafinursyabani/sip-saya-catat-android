@@ -54,6 +54,18 @@
     <string name="language_id">ID</string>
     <string name="cd_language_toggle">Ganti bahasa antara Inggris dan Bahasa Indonesia</string>
 
+    <!-- Note Editor Screen -->
+    <string name="editor_title_placeholder">Judul catatan</string>
+    <string name="editor_block_placeholder">Mulai menulis…</string>
+    <string name="editor_heading_placeholder">Judul bagian…</string>
+    <string name="editor_status_saving">Menyimpan…</string>
+    <string name="editor_status_saved_local">Tersimpan di perangkat</string>
+    <string name="editor_add_block">Tambah paragraf</string>
+    <string name="cd_navigate_back">Kembali ke catatan</string>
+    <string name="cd_delete_current_note">Hapus catatan ini</string>
+    <string name="cd_add_block">Tambah blok teks baru</string>
+    <string name="cd_remove_block">Hapus blok</string>
+
     <string name="error_note_missing_device_signed_in">Catatan ini belum ada di perangkat ini.</string>
     <string name="error_note_missing_device_guest">Catatan ini belum tersimpan di perangkat ini.</string>
     <string name="error_note_missing_everywhere">Catatan tidak ditemukan — mungkin sudah dihapus di perangkat lain.</string>
