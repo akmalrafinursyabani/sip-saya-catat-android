@@ -38,6 +38,21 @@
 
     <string name="empty_notes_title">Halaman baru siap diisi</string>
     <string name="empty_notes_body">Mulai tulis catatan rapat pertamamu di sini — tanpa perlu buat akun dulu.</string>
+    <string name="empty_search_title">Belum ada catatan yang cocok</string>
+    <string name="empty_search_body">Coba kata kunci lain atau buat catatan baru aja.</string>
+
+    <!-- Note List Screen -->
+    <string name="note_untitled">Catatan tanpa judul</string>
+    <string name="note_empty_preview">Ketuk untuk mulai menulis…</string>
+    <string name="note_status_local">Di perangkat</string>
+    <string name="note_status_pending">Menunggu sinkronisasi</string>
+    <string name="note_status_synced">Tersinkron</string>
+    <string name="note_editor_coming_soon">Editor hadir di T1.4 — catatanmu sudah tersimpan aman di perangkat!</string>
+    <string name="cd_clear_search">Hapus kata pencarian</string>
+    <string name="cd_delete_note">Hapus catatan %1$s</string>
+    <string name="language_en">EN</string>
+    <string name="language_id">ID</string>
+    <string name="cd_language_toggle">Ganti bahasa antara Inggris dan Bahasa Indonesia</string>
 
     <string name="error_note_missing_device_signed_in">Catatan ini belum ada di perangkat ini.</string>
     <string name="error_note_missing_device_guest">Catatan ini belum tersimpan di perangkat ini.</string>

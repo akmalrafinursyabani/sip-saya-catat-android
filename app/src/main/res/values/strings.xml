@@ -38,6 +38,21 @@
 
     <string name="empty_notes_title">A fresh page awaits</string>
     <string name="empty_notes_body">Start writing your first meeting note right here — no account needed.</string>
+    <string name="empty_search_title">No matching notes yet</string>
+    <string name="empty_search_body">Try another keyword or start a brand-new note instead.</string>
+
+    <!-- Note List Screen -->
+    <string name="note_untitled">Untitled note</string>
+    <string name="note_empty_preview">Tap to start writing…</string>
+    <string name="note_status_local">On device</string>
+    <string name="note_status_pending">Waiting to sync</string>
+    <string name="note_status_synced">Synced</string>
+    <string name="note_editor_coming_soon">Editor opens in T1.4 — note saved safely on this device!</string>
+    <string name="cd_clear_search">Clear search query</string>
+    <string name="cd_delete_note">Delete note %1$s</string>
+    <string name="language_en">EN</string>
+    <string name="language_id">ID</string>
+    <string name="cd_language_toggle">Switch language between English and Bahasa Indonesia</string>
 
     <string name="error_note_missing_device_signed_in">This note doesn\'t exist on this device yet.</string>
     <string name="error_note_missing_device_guest">This note isn\'t saved on this device.</string>
