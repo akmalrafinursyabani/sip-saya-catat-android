@@ -5,10 +5,10 @@ import androidx.compose.ui.graphics.luminance
 import id.arafindev.sipsayacatat.ui.theme.SipSayaCatatDarkColorScheme
 import id.arafindev.sipsayacatat.ui.theme.SipSayaCatatLightColorScheme
 import id.arafindev.sipsayacatat.ui.theme.SipSayaCatatTypography
-import org.junit.Assert.assertTrue
-import org.junit.Test
 import kotlin.math.max
 import kotlin.math.min
+import org.junit.Assert.assertTrue
+import org.junit.Test
 
 /**
  * Verifies WCAG 2.1 AA accessibility invariants for our Soft Green Material 3 palette
