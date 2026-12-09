@@ -1,26 +1,18 @@
 package id.arafindev.sipsayacatat.ui.editor
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -28,7 +20,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -41,7 +32,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -75,12 +65,10 @@ fun NoteEditorScreen(viewModel: NoteEditorViewModel, onNavigateBack: () -> Unit,
         onNavigateBack = handleBack,
         onDeleteNote = { viewModel.onDeleteCurrentNote(onDeleted = onNavigateBack) },
         onTitleChange = viewModel::onTitleChange,
-        onBlockTextChange = viewModel::onBlockTextChange,
-        onBlockSelectionChange = viewModel::onBlockSelectionChange,
+        onDocumentTextChange = viewModel::onDocumentTextChange,
+        onDocumentSelectionChange = viewModel::onDocumentSelectionChange,
         onSelectBlockType = viewModel::onChangeBlockType,
         onToggleInlineStyle = viewModel::onToggleInlineStyle,
-        onAddBlock = { viewModel.onAddBlock() },
-        onRemoveBlock = viewModel::onRemoveOrMergeBlock,
         modifier = modifier
     )
 }
@@ -92,12 +80,10 @@ fun NoteEditorContent(
     onNavigateBack: () -> Unit,
     onDeleteNote: () -> Unit,
     onTitleChange: (String) -> Unit,
-    onBlockTextChange: (blockId: String, newText: String, start: Int, end: Int) -> Unit,
-    onBlockSelectionChange: (blockId: String, start: Int, end: Int) -> Unit,
+    onDocumentTextChange: (newText: String, start: Int, end: Int) -> Unit,
+    onDocumentSelectionChange: (start: Int, end: Int) -> Unit,
     onSelectBlockType: (BlockType) -> Unit,
     onToggleInlineStyle: (InlineStyle) -> Unit,
-    onAddBlock: () -> Unit,
-    onRemoveBlock: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val saveBadgeText = when (uiState.saveStatus) {
@@ -136,7 +122,8 @@ fun NoteEditorContent(
                             Text(
                                 text = saveBadgeText,
                                 style = MaterialTheme.typography.labelMedium,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                maxLines = 1,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                             )
                         }
                     }
@@ -205,65 +192,33 @@ fun NoteEditorContent(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 20.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                        .padding(horizontal = 20.dp, vertical = 8.dp)
                 ) {
                     TitleInputField(
                         title = uiState.title,
                         onTitleChange = onTitleChange
                     )
 
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                    Spacer(modifier = Modifier.height(12.dp))
 
-                    uiState.blocks.forEach { block ->
-                        RichTextBlockItem(
-                            block = block,
-                            isActive = block.id == uiState.activeBlockId,
-                            canRemove = uiState.blocks.size > 1,
-                            activeSelectionStart = if (block.id == uiState.activeBlockId) {
-                                uiState.activeSelectionStart
-                            } else {
-                                0
-                            },
-                            activeSelectionEnd = if (block.id == uiState.activeBlockId) {
-                                uiState.activeSelectionEnd
-                            } else {
-                                0
-                            },
-                            onTextChange = { text, start, end ->
-                                onBlockTextChange(block.id, text, start, end)
-                            },
-                            onSelectionChange = { start, end ->
-                                onBlockSelectionChange(block.id, start, end)
-                            },
-                            onRemove = { onRemoveBlock(block.id) }
-                        )
-                    }
+                    HorizontalDivider(
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+                    )
 
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(14.dp))
 
-                    OutlinedButton(
-                        onClick = onAddBlock,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        shape = RoundedCornerShape(12.dp),
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
-                        modifier = Modifier.defaultMinSize(minHeight = 48.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Add,
-                            contentDescription = stringResource(R.string.cd_add_block),
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                        Text(
-                            text = stringResource(R.string.editor_add_block),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(start = 6.dp)
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(32.dp))
+                    UnifiedDocumentCanvas(
+                        noteId = uiState.noteId,
+                        blocks = uiState.blocks,
+                        activeBlockType = uiState.activeBlockType,
+                        selectionStart = uiState.selectionStart,
+                        selectionEnd = uiState.selectionEnd,
+                        onTextChange = onDocumentTextChange,
+                        onSelectionChange = onDocumentSelectionChange,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                    )
                 }
             }
         }
@@ -289,7 +244,7 @@ private fun TitleInputField(title: String, onTitleChange: (String) -> Unit) {
                     Text(
                         text = stringResource(R.string.editor_title_placeholder),
                         style = titleStyle,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
                     )
                 }
                 innerTextField()
@@ -298,27 +253,32 @@ private fun TitleInputField(title: String, onTitleChange: (String) -> Unit) {
     )
 }
 
+/**
+ * Single seamless full-height document canvas filling all leftover vertical space,
+ * rendering every Structured JSON Block (`H1–H3`, `Body`) and inline style (`B/I/U`)
+ * inside one smooth `BasicTextField`.
+ */
 @Composable
-private fun RichTextBlockItem(
-    block: Block,
-    isActive: Boolean,
-    canRemove: Boolean,
-    activeSelectionStart: Int,
-    activeSelectionEnd: Int,
+private fun UnifiedDocumentCanvas(
+    noteId: String,
+    blocks: List<Block>,
+    activeBlockType: BlockType,
+    selectionStart: Int,
+    selectionEnd: Int,
     onTextChange: (newText: String, start: Int, end: Int) -> Unit,
     onSelectionChange: (start: Int, end: Int) -> Unit,
-    onRemove: () -> Unit
+    modifier: Modifier = Modifier
 ) {
-    val annotated = remember(block.spans) { BlockSpanMapper.toAnnotatedString(block.spans) }
-    val blockTextStyle = BlockSpanMapper.toTextStyle(block.type, MaterialTheme.typography).copy(
-        color = MaterialTheme.colorScheme.onBackground
-    )
+    val typography = MaterialTheme.typography
+    val annotated = remember(blocks, typography) {
+        BlockSpanMapper.toDocumentAnnotatedString(blocks, typography)
+    }
 
-    var localSelection by remember(block.id) {
+    var localSelection by remember(noteId) {
         mutableStateOf(
             TextRange(
-                activeSelectionStart.coerceIn(0, annotated.length),
-                activeSelectionEnd.coerceIn(0, annotated.length)
+                selectionStart.coerceIn(0, annotated.length),
+                selectionEnd.coerceIn(0, annotated.length)
             )
         )
     }
@@ -332,83 +292,40 @@ private fun RichTextBlockItem(
         selection = clampedSelection
     )
 
-    val placeholderText = if (block.type == BlockType.BODY) {
-        stringResource(R.string.editor_block_placeholder)
-    } else {
-        stringResource(R.string.editor_heading_placeholder)
-    }
+    val baseStyle = BlockSpanMapper.toTextStyle(activeBlockType, typography).copy(
+        color = MaterialTheme.colorScheme.onBackground
+    )
 
-    val containerColor = if (isActive) {
-        MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.35f)
-    } else {
-        MaterialTheme.colorScheme.background
-    }
-    val borderStroke = if (isActive) {
-        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-    } else {
-        null
-    }
-
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = containerColor,
-        shape = RoundedCornerShape(12.dp),
-        border = borderStroke
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 12.dp, top = 8.dp, end = 4.dp, bottom = 8.dp),
-            verticalAlignment = Alignment.Top
-        ) {
-            BasicTextField(
-                value = fieldValue,
-                onValueChange = { updated ->
-                    localSelection = updated.selection
-                    if (updated.text != annotated.text) {
-                        onTextChange(updated.text, updated.selection.start, updated.selection.end)
-                    } else {
-                        onSelectionChange(updated.selection.start, updated.selection.end)
-                    }
-                },
-                textStyle = blockTextStyle,
-                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+    BasicTextField(
+        value = fieldValue,
+        onValueChange = { updated ->
+            localSelection = updated.selection
+            if (updated.text != annotated.text) {
+                onTextChange(updated.text, updated.selection.start, updated.selection.end)
+            } else {
+                onSelectionChange(updated.selection.start, updated.selection.end)
+            }
+        },
+        textStyle = baseStyle,
+        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+        modifier = modifier,
+        decorationBox = { innerTextField ->
+            Box(
                 modifier = Modifier
-                    .weight(1f)
-                    .defaultMinSize(minHeight = 36.dp)
-                    .onFocusChanged { focusState ->
-                        if (focusState.isFocused) {
-                            onSelectionChange(clampedSelection.start, clampedSelection.end)
-                        }
-                    },
-                decorationBox = { innerTextField ->
-                    Box(modifier = Modifier.fillMaxWidth()) {
-                        if (annotated.text.isEmpty()) {
-                            Text(
-                                text = placeholderText,
-                                style = blockTextStyle,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
-                            )
-                        }
-                        innerTextField()
-                    }
-                }
-            )
-
-            if (canRemove && isActive) {
-                IconButton(
-                    onClick = onRemove,
-                    modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Close,
-                        contentDescription = stringResource(R.string.cd_remove_block),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    .fillMaxSize()
+                    .padding(bottom = 24.dp)
+            ) {
+                if (annotated.text.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.editor_block_placeholder),
+                        style = baseStyle,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
                     )
                 }
+                innerTextField()
             }
         }
-    }
+    )
 }
 
 private val SampleEditorBlocks = listOf(
@@ -445,19 +362,18 @@ private fun NoteEditorLightPreview() {
                 noteId = "preview-1",
                 title = "Product Sync",
                 blocks = SampleEditorBlocks,
-                activeBlockId = "blk_3",
+                selectionStart = 45,
+                selectionEnd = 45,
                 activeTypingStyles = setOf(InlineStyle.BOLD, InlineStyle.UNDERLINE),
                 saveStatus = EditorSaveStatus.SAVED
             ),
             onNavigateBack = {},
             onDeleteNote = {},
             onTitleChange = {},
-            onBlockTextChange = { _, _, _, _ -> },
-            onBlockSelectionChange = { _, _, _ -> },
+            onDocumentTextChange = { _, _, _ -> },
+            onDocumentSelectionChange = { _, _ -> },
             onSelectBlockType = {},
-            onToggleInlineStyle = {},
-            onAddBlock = {},
-            onRemoveBlock = {}
+            onToggleInlineStyle = {}
         )
     }
 }
@@ -472,19 +388,41 @@ private fun NoteEditorDarkPreview() {
                 noteId = "preview-1",
                 title = "Product Sync",
                 blocks = SampleEditorBlocks,
-                activeBlockId = "blk_1",
+                selectionStart = 0,
+                selectionEnd = 0,
                 activeTypingStyles = setOf(InlineStyle.ITALIC),
                 saveStatus = EditorSaveStatus.SAVING
             ),
             onNavigateBack = {},
             onDeleteNote = {},
             onTitleChange = {},
-            onBlockTextChange = { _, _, _, _ -> },
-            onBlockSelectionChange = { _, _, _ -> },
+            onDocumentTextChange = { _, _, _ -> },
+            onDocumentSelectionChange = { _, _ -> },
             onSelectBlockType = {},
-            onToggleInlineStyle = {},
-            onAddBlock = {},
-            onRemoveBlock = {}
+            onToggleInlineStyle = {}
+        )
+    }
+}
+
+@Preview(showBackground = true, name = "Note Editor — Empty Full-Height Canvas")
+@Composable
+private fun NoteEditorEmptyCanvasPreview() {
+    SipSayaCatatTheme(darkTheme = false) {
+        NoteEditorContent(
+            uiState = NoteEditorUiState(
+                isLoading = false,
+                noteId = "preview-2",
+                title = "Michael",
+                blocks = listOf(Block(id = "blk_1", type = BlockType.BODY, spans = listOf(TextSpan("")))),
+                saveStatus = EditorSaveStatus.SAVED
+            ),
+            onNavigateBack = {},
+            onDeleteNote = {},
+            onTitleChange = {},
+            onDocumentTextChange = { _, _, _ -> },
+            onDocumentSelectionChange = { _, _ -> },
+            onSelectBlockType = {},
+            onToggleInlineStyle = {}
         )
     }
 }
@@ -502,12 +440,10 @@ private fun NoteEditorMissingPreview() {
             onNavigateBack = {},
             onDeleteNote = {},
             onTitleChange = {},
-            onBlockTextChange = { _, _, _, _ -> },
-            onBlockSelectionChange = { _, _, _ -> },
+            onDocumentTextChange = { _, _, _ -> },
+            onDocumentSelectionChange = { _, _ -> },
             onSelectBlockType = {},
-            onToggleInlineStyle = {},
-            onAddBlock = {},
-            onRemoveBlock = {}
+            onToggleInlineStyle = {}
         )
     }
 }

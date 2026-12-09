@@ -78,7 +78,7 @@ class NoteEditorViewModelTest {
         assertEquals(0, repo.saveCount)
 
         // Select "world" (6..11) and toggle BOLD + UNDERLINE
-        viewModel.onBlockSelectionChange("blk_1", 6, 11)
+        viewModel.onDocumentSelectionChange(6, 11)
         viewModel.onToggleInlineStyle(InlineStyle.BOLD)
         viewModel.onToggleInlineStyle(InlineStyle.UNDERLINE)
 
@@ -102,7 +102,7 @@ class NoteEditorViewModelTest {
     }
 
     @Test
-    fun typingWithCursorActiveStyleAndPressingEnter_splitsIntoNewBodyBlock() = runTest(testDispatcher) {
+    fun typingWithCursorActiveStyleAndPressingEnter_createsNewBodyBlockInUnifiedField() = runTest(testDispatcher) {
         val initial = Note(
             id = "note-2",
             title = "",
@@ -120,20 +120,21 @@ class NoteEditorViewModelTest {
         advanceUntilIdle()
 
         // Toggle italic at cursor and type "!"
-        viewModel.onBlockSelectionChange("blk_1", 5, 5)
+        viewModel.onDocumentSelectionChange(5, 5)
         viewModel.onToggleInlineStyle(InlineStyle.ITALIC)
-        viewModel.onBlockTextChange("blk_1", "Title!", 6, 6)
+        viewModel.onDocumentTextChange("Title!", 6, 6)
 
         assertEquals(
             listOf(TextSpan("Title"), TextSpan("!", listOf(InlineStyle.ITALIC))),
             viewModel.uiState.value.blocks.first().spans
         )
 
-        // Press Enter at end -> creates new BODY block blk_2
-        viewModel.onBlockTextChange("blk_1", "Title!\n", 7, 7)
+        // Press Enter at end -> creates new BODY block blk_2 seamlessly inside single field
+        viewModel.onDocumentTextChange("Title!\n", 7, 7)
         assertEquals(2, viewModel.uiState.value.blocks.size)
-        assertEquals("blk_2", viewModel.uiState.value.activeBlockId)
+        assertEquals("blk_2", viewModel.uiState.value.blocks[1].id)
         assertEquals(BlockType.BODY, viewModel.uiState.value.blocks[1].type)
+        assertEquals(BlockType.BODY, viewModel.uiState.value.activeBlockType)
 
         // Flush save immediately on Back navigation
         viewModel.flushSaveNow()

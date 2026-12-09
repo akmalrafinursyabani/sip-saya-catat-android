@@ -3,6 +3,7 @@ package id.arafindev.sipsayacatat.ui.editor
 import id.arafindev.sipsayacatat.domain.model.Block
 import id.arafindev.sipsayacatat.domain.model.BlockType
 import id.arafindev.sipsayacatat.domain.model.InlineStyle
+import id.arafindev.sipsayacatat.domain.richtext.DocumentEditor
 
 enum class EditorSaveStatus {
     IDLE,
@@ -16,16 +17,12 @@ data class NoteEditorUiState(
     val noteId: String = "",
     val title: String = "",
     val blocks: List<Block> = emptyList(),
-    val activeBlockId: String = "",
-    val activeSelectionStart: Int = 0,
-    val activeSelectionEnd: Int = 0,
+    val selectionStart: Int = 0,
+    val selectionEnd: Int = 0,
     val activeTypingStyles: Set<InlineStyle> = emptySet(),
     val saveStatus: EditorSaveStatus = EditorSaveStatus.IDLE,
     val isGuestMode: Boolean = true
 ) {
-    val activeBlock: Block?
-        get() = blocks.firstOrNull { it.id == activeBlockId } ?: blocks.firstOrNull()
-
     val activeBlockType: BlockType
-        get() = activeBlock?.type ?: BlockType.BODY
+        get() = DocumentEditor.activeBlockTypeAt(blocks, selectionStart, selectionEnd)
 }

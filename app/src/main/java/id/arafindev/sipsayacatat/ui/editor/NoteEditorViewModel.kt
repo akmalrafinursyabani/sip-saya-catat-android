@@ -4,12 +4,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import id.arafindev.sipsayacatat.data.repository.NoteRepositoryImpl
-import id.arafindev.sipsayacatat.domain.model.Block
 import id.arafindev.sipsayacatat.domain.model.BlockType
 import id.arafindev.sipsayacatat.domain.model.InlineStyle
 import id.arafindev.sipsayacatat.domain.model.Note
-import id.arafindev.sipsayacatat.domain.model.TextSpan
 import id.arafindev.sipsayacatat.domain.repository.NoteRepository
+import id.arafindev.sipsayacatat.domain.richtext.DocumentEditor
 import id.arafindev.sipsayacatat.domain.richtext.SpanStyleEditor
 import java.util.UUID
 import kotlinx.coroutines.Job
@@ -56,7 +55,7 @@ class NoteEditorViewModel(
                 val normalizedBlocks = note.blocks
                     .ifEmpty { Note.defaultEmptyBlocks() }
                     .map { it.copy(spans = SpanStyleEditor.normalize(it.spans)) }
-                val firstBlock = normalizedBlocks.first()
+                val initialCursor = DocumentEditor.plainText(normalizedBlocks).length
                 _uiState.update {
                     it.copy(
                         isLoading = false,
@@ -64,10 +63,13 @@ class NoteEditorViewModel(
                         noteId = note.id,
                         title = note.title,
                         blocks = normalizedBlocks,
-                        activeBlockId = firstBlock.id,
-                        activeSelectionStart = 0,
-                        activeSelectionEnd = 0,
-                        activeTypingStyles = SpanStyleEditor.activeStylesAt(firstBlock.spans, 0, 0),
+                        selectionStart = initialCursor,
+                        selectionEnd = initialCursor,
+                        activeTypingStyles = DocumentEditor.activeStylesAt(
+                            normalizedBlocks,
+                            initialCursor,
+                            initialCursor
+                        ),
                         saveStatus = EditorSaveStatus.SAVED
                     )
                 }
@@ -81,85 +83,41 @@ class NoteEditorViewModel(
         scheduleAutoSave()
     }
 
-    fun onBlockSelectionChange(blockId: String, start: Int, end: Int) {
+    fun onDocumentSelectionChange(start: Int, end: Int) {
         _uiState.update { state ->
-            val block = state.blocks.firstOrNull { it.id == blockId } ?: return@update state
-            val activeStyles = SpanStyleEditor.activeStylesAt(block.spans, start, end)
+            val activeStyles = DocumentEditor.activeStylesAt(state.blocks, start, end)
             state.copy(
-                activeBlockId = blockId,
-                activeSelectionStart = start,
-                activeSelectionEnd = end,
+                selectionStart = start,
+                selectionEnd = end,
                 activeTypingStyles = activeStyles
             )
         }
     }
 
-    fun onBlockTextChange(blockId: String, newText: String, selectionStart: Int, selectionEnd: Int) {
-        val newlineIndex = newText.indexOf('\n')
-        if (newlineIndex >= 0) {
-            handleNewlineSplit(blockId = blockId, newText = newText, newlineIndex = newlineIndex)
-            return
-        }
-
+    fun onDocumentTextChange(newText: String, selectionStart: Int, selectionEnd: Int) {
         _uiState.update { state ->
-            val typingStyles = if (state.activeBlockId == blockId) {
-                state.activeTypingStyles
-            } else {
-                emptySet()
-            }
-            val updatedBlocks = state.blocks.map { block ->
-                if (block.id == blockId) {
-                    val newSpans = SpanStyleEditor.applyTextDiff(
-                        spans = block.spans,
-                        newText = newText,
-                        activeTypingStyles = typingStyles
+            val updatedBlocks = DocumentEditor.applyDocumentDiff(
+                blocks = state.blocks,
+                newText = newText,
+                activeTypingStyles = state.activeTypingStyles,
+                blockIdGenerator = blockIdGenerator
+            )
+            val refreshedStyles = if (newText.endsWith('\n') ||
+                (
+                    selectionStart > 0 &&
+                        selectionStart <= newText.length &&
+                        newText[selectionStart - 1] == '\n'
                     )
-                    block.copy(spans = newSpans)
-                } else {
-                    block
-                }
+            ) {
+                emptySet()
+            } else {
+                state.activeTypingStyles
             }
             state.copy(
                 blocks = updatedBlocks,
-                activeBlockId = blockId,
-                activeSelectionStart = selectionStart,
-                activeSelectionEnd = selectionEnd,
-                saveStatus = EditorSaveStatus.SAVING
-            )
-        }
-        scheduleAutoSave()
-    }
-
-    private fun handleNewlineSplit(blockId: String, newText: String, newlineIndex: Int) {
-        _uiState.update { state ->
-            val index = state.blocks.indexOfFirst { it.id == blockId }
-            if (index < 0) return@update state
-
-            val original = state.blocks[index]
-            val textWithoutNewline = newText.removeRange(newlineIndex, newlineIndex + 1)
-            val diffedSpans = SpanStyleEditor.applyTextDiff(
-                spans = original.spans,
-                newText = textWithoutNewline,
-                activeTypingStyles = state.activeTypingStyles
-            )
-            val updatedOriginal = original.copy(spans = diffedSpans)
-            val newBlockId = blockIdGenerator()
-            val (firstBlock, secondBlock) = SpanStyleEditor.splitBlockAt(
-                block = updatedOriginal,
-                cursorIndex = newlineIndex,
-                newBlockId = newBlockId
-            )
-
-            val mutableBlocks = state.blocks.toMutableList()
-            mutableBlocks[index] = firstBlock
-            mutableBlocks.add(index + 1, secondBlock)
-
-            state.copy(
-                blocks = mutableBlocks,
-                activeBlockId = secondBlock.id,
-                activeSelectionStart = 0,
-                activeSelectionEnd = 0,
-                activeTypingStyles = SpanStyleEditor.activeStylesAt(secondBlock.spans, 0, 0),
+                selectionStart = selectionStart,
+                selectionEnd = selectionEnd,
+                activeTypingStyles = refreshedStyles,
                 saveStatus = EditorSaveStatus.SAVING
             )
         }
@@ -168,14 +126,12 @@ class NoteEditorViewModel(
 
     fun onChangeBlockType(newType: BlockType) {
         _uiState.update { state ->
-            val targetId = state.activeBlock?.id ?: return@update state
-            val updatedBlocks = state.blocks.map { block ->
-                if (block.id == targetId) {
-                    SpanStyleEditor.changeBlockType(block, newType)
-                } else {
-                    block
-                }
-            }
+            val updatedBlocks = DocumentEditor.changeBlockType(
+                blocks = state.blocks,
+                selectionStart = state.selectionStart,
+                selectionEnd = state.selectionEnd,
+                newType = newType
+            )
             state.copy(
                 blocks = updatedBlocks,
                 saveStatus = EditorSaveStatus.SAVING
@@ -187,23 +143,19 @@ class NoteEditorViewModel(
     fun onToggleInlineStyle(style: InlineStyle) {
         var didMutateSpans = false
         _uiState.update { state ->
-            val targetBlock = state.activeBlock ?: return@update state
-            val hasSelection = state.activeSelectionStart != state.activeSelectionEnd
+            val hasSelection = state.selectionStart != state.selectionEnd
             if (hasSelection) {
                 didMutateSpans = true
-                val newSpans = SpanStyleEditor.toggleStyle(
-                    spans = targetBlock.spans,
-                    start = state.activeSelectionStart,
-                    end = state.activeSelectionEnd,
+                val updatedBlocks = DocumentEditor.toggleStyle(
+                    blocks = state.blocks,
+                    selectionStart = state.selectionStart,
+                    selectionEnd = state.selectionEnd,
                     style = style
                 )
-                val updatedBlocks = state.blocks.map { block ->
-                    if (block.id == targetBlock.id) block.copy(spans = newSpans) else block
-                }
-                val refreshedStyles = SpanStyleEditor.activeStylesAt(
-                    spans = newSpans,
-                    start = state.activeSelectionStart,
-                    end = state.activeSelectionEnd
+                val refreshedStyles = DocumentEditor.activeStylesAt(
+                    blocks = updatedBlocks,
+                    selectionStart = state.selectionStart,
+                    selectionEnd = state.selectionEnd
                 )
                 state.copy(
                     blocks = updatedBlocks,
@@ -222,55 +174,6 @@ class NoteEditorViewModel(
         if (didMutateSpans) {
             scheduleAutoSave()
         }
-    }
-
-    fun onAddBlock(type: BlockType = BlockType.BODY) {
-        val newBlock = Block(
-            id = blockIdGenerator(),
-            type = type,
-            spans = listOf(TextSpan(text = ""))
-        )
-        _uiState.update { state ->
-            state.copy(
-                blocks = state.blocks + newBlock,
-                activeBlockId = newBlock.id,
-                activeSelectionStart = 0,
-                activeSelectionEnd = 0,
-                activeTypingStyles = emptySet(),
-                saveStatus = EditorSaveStatus.SAVING
-            )
-        }
-        scheduleAutoSave()
-    }
-
-    fun onRemoveOrMergeBlock(blockId: String) {
-        _uiState.update { state ->
-            if (state.blocks.size <= 1) return@update state
-            val index = state.blocks.indexOfFirst { it.id == blockId }
-            if (index < 0) return@update state
-
-            val mutableBlocks = state.blocks.toMutableList()
-            val removed = mutableBlocks.removeAt(index)
-            val focusBlock = if (index > 0) {
-                val previous = mutableBlocks[index - 1]
-                val merged = SpanStyleEditor.mergeBlocks(previous, removed)
-                mutableBlocks[index - 1] = merged
-                merged
-            } else {
-                mutableBlocks.first()
-            }
-            val cursorEnd = SpanStyleEditor.plainText(focusBlock.spans).length
-
-            state.copy(
-                blocks = mutableBlocks,
-                activeBlockId = focusBlock.id,
-                activeSelectionStart = cursorEnd,
-                activeSelectionEnd = cursorEnd,
-                activeTypingStyles = SpanStyleEditor.activeStylesAt(focusBlock.spans, cursorEnd, cursorEnd),
-                saveStatus = EditorSaveStatus.SAVING
-            )
-        }
-        scheduleAutoSave()
     }
 
     fun onDeleteCurrentNote(onDeleted: () -> Unit) {

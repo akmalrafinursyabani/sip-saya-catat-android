@@ -64,8 +64,8 @@ fun FormattingToolbar(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 FormatChipButton(
@@ -159,7 +159,7 @@ private fun FormatChipButton(
         shape = RoundedCornerShape(10.dp),
         border = borderStroke,
         modifier = Modifier
-            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+            .defaultMinSize(minWidth = 44.dp, minHeight = 48.dp)
             .semantics {
                 role = Role.Button
                 selected = isSelected
@@ -168,7 +168,7 @@ private fun FormatChipButton(
     ) {
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 10.dp)
         ) {
             Text(
                 text = label,

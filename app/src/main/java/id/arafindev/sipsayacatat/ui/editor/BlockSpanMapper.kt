@@ -2,6 +2,7 @@ package id.arafindev.sipsayacatat.ui.editor
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.ParagraphStyle
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -9,6 +10,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
+import id.arafindev.sipsayacatat.domain.model.Block
 import id.arafindev.sipsayacatat.domain.model.BlockType
 import id.arafindev.sipsayacatat.domain.model.InlineStyle
 import id.arafindev.sipsayacatat.domain.model.TextSpan
@@ -18,6 +20,46 @@ import id.arafindev.sipsayacatat.domain.richtext.SpanStyleEditor
  * Maps pure-Kotlin domain blocks & spans to Jetpack Compose AnnotatedString and Material 3 styles.
  */
 object BlockSpanMapper {
+
+    /**
+     * Renders an entire list of structured blocks into ONE seamless AnnotatedString
+     * (preserving H1–H3 / Body typography per paragraph + inline Bold, Italic, Underline).
+     */
+    fun toDocumentAnnotatedString(blocks: List<Block>, typography: Typography): AnnotatedString {
+        if (blocks.isEmpty()) return AnnotatedString("")
+
+        return buildAnnotatedString {
+            blocks.forEachIndexed { index, block ->
+                val blockStyle = toTextStyle(block.type, typography)
+                val baseSpanStyle = SpanStyle(
+                    fontFamily = blockStyle.fontFamily,
+                    fontSize = blockStyle.fontSize,
+                    fontWeight = blockStyle.fontWeight,
+                    letterSpacing = blockStyle.letterSpacing
+                )
+                val paragraphStyle = ParagraphStyle(lineHeight = blockStyle.lineHeight)
+
+                val blockStart = length
+                val normalizedSpans = SpanStyleEditor.normalize(block.spans)
+                normalizedSpans.forEach { span ->
+                    if (span.text.isEmpty()) return@forEach
+                    val inlineStyle = span.styles.toComposeSpanStyle()
+                    val merged = if (inlineStyle != null) baseSpanStyle.merge(inlineStyle) else baseSpanStyle
+                    withStyle(style = merged) {
+                        append(span.text)
+                    }
+                }
+                val blockEnd = length
+                if (blockEnd > blockStart) {
+                    addStyle(style = paragraphStyle, start = blockStart, end = blockEnd)
+                }
+
+                if (index < blocks.lastIndex) {
+                    append("\n")
+                }
+            }
+        }
+    }
 
     fun toAnnotatedString(spans: List<TextSpan>): AnnotatedString {
         val normalized = SpanStyleEditor.normalize(spans)
