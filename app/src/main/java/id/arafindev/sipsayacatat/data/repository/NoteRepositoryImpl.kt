@@ -29,8 +29,7 @@ class NoteRepositoryImpl(
         return source.map { entities -> entities.map { it.toDomain() } }
     }
 
-    override suspend fun getNoteById(id: String): Note? =
-        noteDao.getNoteById(id)?.toDomain()
+    override suspend fun getNoteById(id: String): Note? = noteDao.getNoteById(id)?.toDomain()
 
     override suspend fun createLocalNote(title: String, blocks: List<Block>): Note {
         val now = nowProvider()
@@ -64,8 +63,7 @@ class NoteRepositoryImpl(
         )
     }
 
-    private fun nextDirtySyncStatus(): SyncStatus =
-        if (isSignedIn()) SyncStatus.PENDING_SYNC else SyncStatus.LOCAL_ONLY
+    private fun nextDirtySyncStatus(): SyncStatus = if (isSignedIn()) SyncStatus.PENDING_SYNC else SyncStatus.LOCAL_ONLY
 
     companion object {
         const val MAX_TITLE_LENGTH = 200

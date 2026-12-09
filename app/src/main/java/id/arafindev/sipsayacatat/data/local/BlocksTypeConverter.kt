@@ -10,15 +10,12 @@ import id.arafindev.sipsayacatat.domain.model.SyncStatus
  * Room TypeConverter powered by Moshi to store structured JSON blocks (`blocksJson`)
  * and `SyncStatus` cleanly inside SQLite.
  */
-class BlocksTypeConverter(
-    moshi: Moshi = MoshiProvider.moshi
-) {
+class BlocksTypeConverter(moshi: Moshi = MoshiProvider.moshi) {
     private val blockListType = Types.newParameterizedType(List::class.java, BlockJson::class.java)
     private val adapter = moshi.adapter<List<BlockJson>>(blockListType)
 
     @TypeConverter
-    fun fromBlocks(blocks: List<Block>): String =
-        adapter.toJson(blocks.map { it.toJsonModel() })
+    fun fromBlocks(blocks: List<Block>): String = adapter.toJson(blocks.map { it.toJsonModel() })
 
     @TypeConverter
     fun toBlocks(json: String): List<Block> {

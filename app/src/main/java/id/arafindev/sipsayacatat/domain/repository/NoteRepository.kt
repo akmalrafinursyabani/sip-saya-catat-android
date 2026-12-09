@@ -10,10 +10,7 @@ import kotlinx.coroutines.flow.Flow
 interface NoteRepository {
     fun observeActiveNotes(query: String = ""): Flow<List<Note>>
     suspend fun getNoteById(id: String): Note?
-    suspend fun createLocalNote(
-        title: String = "",
-        blocks: List<Block> = Note.defaultEmptyBlocks()
-    ): Note
+    suspend fun createLocalNote(title: String = "", blocks: List<Block> = Note.defaultEmptyBlocks()): Note
     suspend fun saveNote(note: Note)
     suspend fun softDeleteNote(id: String)
 }

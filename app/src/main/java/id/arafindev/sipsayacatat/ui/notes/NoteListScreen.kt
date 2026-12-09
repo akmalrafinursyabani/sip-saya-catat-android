@@ -269,12 +269,7 @@ fun NoteListContent(
 }
 
 @Composable
-private fun NoteListCard(
-    note: Note,
-    onClick: () -> Unit,
-    onDelete: () -> Unit,
-    modifier: Modifier = Modifier
-) {
+private fun NoteListCard(note: Note, onClick: () -> Unit, onDelete: () -> Unit, modifier: Modifier = Modifier) {
     val displayTitle = note.title.ifBlank { stringResource(R.string.note_untitled) }
     val previewText = note.plainTextPreview().ifBlank { stringResource(R.string.note_empty_preview) }
     val syncLabel = when (note.syncStatus) {
@@ -364,10 +359,7 @@ private fun NoteListCard(
 }
 
 @Composable
-private fun EmptyNotesCard(
-    isSearchActive: Boolean,
-    modifier: Modifier = Modifier
-) {
+private fun EmptyNotesCard(isSearchActive: Boolean, modifier: Modifier = Modifier) {
     val title = if (isSearchActive) {
         stringResource(R.string.empty_search_title)
     } else {

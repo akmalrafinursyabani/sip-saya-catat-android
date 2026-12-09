@@ -78,16 +78,15 @@ class NoteListViewModelTest {
         private val store = MutableStateFlow<List<Note>>(emptyList())
         private var counter = 0
 
-        override fun observeActiveNotes(query: String): Flow<List<Note>> =
-            store.map { list ->
-                val active = list.filter { it.deletedAt == null }
-                val trimmed = query.trim()
-                if (trimmed.isEmpty()) {
-                    active
-                } else {
-                    active.filter { it.title.contains(trimmed, ignoreCase = true) }
-                }
+        override fun observeActiveNotes(query: String): Flow<List<Note>> = store.map { list ->
+            val active = list.filter { it.deletedAt == null }
+            val trimmed = query.trim()
+            if (trimmed.isEmpty()) {
+                active
+            } else {
+                active.filter { it.title.contains(trimmed, ignoreCase = true) }
             }
+        }
 
         override suspend fun getNoteById(id: String): Note? =
             store.value.firstOrNull { it.id == id && it.deletedAt == null }

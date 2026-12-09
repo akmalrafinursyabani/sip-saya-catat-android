@@ -11,8 +11,7 @@ enum class BlockType(val apiValue: String) {
     BODY("body");
 
     companion object {
-        fun fromApiValue(value: String): BlockType =
-            entries.firstOrNull { it.apiValue == value } ?: BODY
+        fun fromApiValue(value: String): BlockType = entries.firstOrNull { it.apiValue == value } ?: BODY
     }
 }
 
@@ -22,15 +21,11 @@ enum class InlineStyle(val apiValue: String) {
     UNDERLINE("underline");
 
     companion object {
-        fun fromApiValueOrNull(value: String): InlineStyle? =
-            entries.firstOrNull { it.apiValue == value }
+        fun fromApiValueOrNull(value: String): InlineStyle? = entries.firstOrNull { it.apiValue == value }
     }
 }
 
-data class TextSpan(
-    val text: String,
-    val styles: List<InlineStyle> = emptyList()
-)
+data class TextSpan(val text: String, val styles: List<InlineStyle> = emptyList())
 
 data class Block(
     val id: String,

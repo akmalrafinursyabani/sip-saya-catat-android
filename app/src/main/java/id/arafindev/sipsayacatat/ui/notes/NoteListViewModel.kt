@@ -14,10 +14,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class NoteListViewModel(
-    private val noteRepository: NoteRepository,
-    private val isGuestMode: Boolean = true
-) : ViewModel() {
+class NoteListViewModel(private val noteRepository: NoteRepository, private val isGuestMode: Boolean = true) :
+    ViewModel() {
 
     private val searchQuery = MutableStateFlow("")
 
@@ -55,9 +53,7 @@ class NoteListViewModel(
         }
     }
 
-    class Factory(
-        private val noteRepository: NoteRepository
-    ) : ViewModelProvider.Factory {
+    class Factory(private val noteRepository: NoteRepository) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             require(modelClass.isAssignableFrom(NoteListViewModel::class.java)) {
