@@ -1,8 +1,11 @@
 package id.arafindev.sipsayacatat
 
 import id.arafindev.sipsayacatat.domain.model.Block
+import id.arafindev.sipsayacatat.domain.model.BlockType
 import id.arafindev.sipsayacatat.domain.model.Note
+import id.arafindev.sipsayacatat.domain.model.NoteSortOrder
 import id.arafindev.sipsayacatat.domain.model.SyncStatus
+import id.arafindev.sipsayacatat.domain.model.TextSpan
 import id.arafindev.sipsayacatat.domain.repository.NoteRepository
 import id.arafindev.sipsayacatat.ui.notes.NoteListViewModel
 import kotlinx.coroutines.Dispatchers
@@ -39,7 +42,7 @@ class NoteListViewModelTest {
     }
 
     @Test
-    fun uiState_reactsToCreateSearchAndSoftDelete() = runTest(testDispatcher) {
+    fun uiState_reactsToCreateSortBodySearchAndSoftDelete() = runTest(testDispatcher) {
         val fakeRepo = FakeNoteRepository()
         val viewModel = NoteListViewModel(noteRepository = fakeRepo)
 
@@ -51,25 +54,41 @@ class NoteListViewModelTest {
         assertFalse(viewModel.uiState.value.isLoading)
         assertEquals(0, viewModel.uiState.value.notes.size)
 
-        viewModel.onCreateNote(defaultTitle = "Sprint 1 Kickoff")
-        viewModel.onCreateNote(defaultTitle = "Groceries")
+        fakeRepo.createLocalNote(
+            title = "Sprint 1 Kickoff",
+            blocks = listOf(Block("b1", BlockType.BODY, listOf(TextSpan("Discuss API contract"))))
+        )
+        fakeRepo.createLocalNote(
+            title = "Sunday Brunch",
+            blocks = listOf(Block("b1", BlockType.BODY, listOf(TextSpan("Sides such as fried egg"))))
+        )
         advanceUntilIdle()
-        assertEquals(2, viewModel.uiState.value.notes.size)
 
-        viewModel.onSearchQueryChange("Sprint")
+        // Default LATEST puts newest note first ("Sunday Brunch" updated at 10:00:02Z)
+        assertEquals(2, viewModel.uiState.value.notes.size)
+        assertEquals("Sunday Brunch", viewModel.uiState.value.notes.first().title)
+
+        // Switching to OLDEST reverses order reactively
+        viewModel.onSortOrderChange(NoteSortOrder.OLDEST)
         advanceUntilIdle()
-        assertEquals(1, viewModel.uiState.value.notes.size)
         assertEquals("Sprint 1 Kickoff", viewModel.uiState.value.notes.first().title)
 
-        val sprintId = viewModel.uiState.value.notes.first().id
-        viewModel.onDeleteNote(sprintId)
+        // Searching by a body-only keyword matches "Sunday Brunch"
+        viewModel.onSearchQueryChange("fried")
+        advanceUntilIdle()
+        assertEquals(1, viewModel.uiState.value.notes.size)
+        assertEquals("Sunday Brunch", viewModel.uiState.value.notes.first().title)
+
+        // Soft deleting removes it from active list
+        val brunchId = viewModel.uiState.value.notes.first().id
+        viewModel.onDeleteNote(brunchId)
         advanceUntilIdle()
         assertEquals(0, viewModel.uiState.value.notes.size)
 
         viewModel.onSearchQueryChange("")
         advanceUntilIdle()
         assertEquals(1, viewModel.uiState.value.notes.size)
-        assertEquals("Groceries", viewModel.uiState.value.notes.first().title)
+        assertEquals("Sprint 1 Kickoff", viewModel.uiState.value.notes.first().title)
 
         collectorJob.cancel()
     }
@@ -78,15 +97,8 @@ class NoteListViewModelTest {
         private val store = MutableStateFlow<List<Note>>(emptyList())
         private var counter = 0
 
-        override fun observeActiveNotes(query: String): Flow<List<Note>> = store.map { list ->
-            val active = list.filter { it.deletedAt == null }
-            val trimmed = query.trim()
-            if (trimmed.isEmpty()) {
-                active
-            } else {
-                active.filter { it.title.contains(trimmed, ignoreCase = true) }
-            }
-        }
+        override fun observeActiveNotes(query: String): Flow<List<Note>> =
+            store.map { list -> list.filter { it.deletedAt == null } }
 
         override suspend fun getNoteById(id: String): Note? =
             store.value.firstOrNull { it.id == id && it.deletedAt == null }

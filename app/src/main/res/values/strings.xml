@@ -66,6 +66,24 @@
     <string name="cd_add_block">Add a new text block</string>
     <string name="cd_remove_block">Remove block</string>
 
+    <!-- Sort Filter, Bottom Navigation & Settings -->
+    <string name="sort_latest">Latest</string>
+    <string name="sort_oldest">Oldest</string>
+    <string name="nav_notes">Notes</string>
+    <string name="nav_settings">Settings</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_appearance_title">Appearance</string>
+    <string name="settings_appearance_subtitle">Choose how Sip Saya Catat looks on this device.</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="settings_language_title">Language</string>
+    <string name="settings_language_subtitle">Updates menus, dates, and messages instantly.</string>
+    <string name="language_english_full">English</string>
+    <string name="language_indonesian_full">Bahasa Indonesia</string>
+    <string name="settings_sync_title">Cloud Sync</string>
+    <string name="settings_sync_coming_soon">Email sign-in &amp; cross-device sync arrive in Sprint 2 — your notes stay safely stored on this device.</string>
+
     <string name="error_note_missing_device_signed_in">This note doesn\'t exist on this device yet.</string>
     <string name="error_note_missing_device_guest">This note isn\'t saved on this device.</string>
     <string name="error_note_missing_everywhere">We couldn\'t find this note — it may have been deleted on another device.</string>

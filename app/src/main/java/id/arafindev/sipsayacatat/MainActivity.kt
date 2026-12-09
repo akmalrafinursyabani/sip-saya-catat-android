@@ -5,20 +5,43 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.core.os.LocaleListCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import id.arafindev.sipsayacatat.data.local.AppDatabase
+import id.arafindev.sipsayacatat.data.local.AppPreferences
 import id.arafindev.sipsayacatat.data.repository.NoteRepositoryImpl
+import id.arafindev.sipsayacatat.domain.model.ThemeMode
 import id.arafindev.sipsayacatat.ui.editor.NoteEditorScreen
 import id.arafindev.sipsayacatat.ui.editor.NoteEditorViewModel
 import id.arafindev.sipsayacatat.ui.notes.NoteListScreen
 import id.arafindev.sipsayacatat.ui.notes.NoteListViewModel
+import id.arafindev.sipsayacatat.ui.settings.SettingsScreen
 import id.arafindev.sipsayacatat.ui.theme.SipSayaCatatTheme
+import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
 
@@ -27,48 +50,148 @@ class MainActivity : AppCompatActivity() {
         NoteRepositoryImpl(noteDao = db.noteDao())
     }
 
+    private val appPreferences by lazy {
+        AppPreferences(applicationContext)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            SipSayaCatatTheme {
+            val themeMode by appPreferences.themeMode.collectAsStateWithLifecycle(
+                initialValue = ThemeMode.SYSTEM
+            )
+            val useDarkTheme = when (themeMode) {
+                ThemeMode.SYSTEM -> isSystemInDarkTheme()
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK -> true
+            }
+            val scope = rememberCoroutineScope()
+
+            SipSayaCatatTheme(darkTheme = useDarkTheme) {
                 val navController = rememberNavController()
+                val backStackEntry by navController.currentBackStackEntryAsState()
+                val currentRoute = backStackEntry?.destination?.route
+                val showBottomBar = currentRoute == ROUTE_NOTE_LIST || currentRoute == ROUTE_SETTINGS
                 val currentTag = currentAppLanguageTag()
 
-                NavHost(
-                    navController = navController,
-                    startDestination = ROUTE_NOTE_LIST
-                ) {
-                    composable(route = ROUTE_NOTE_LIST) {
-                        val noteListViewModel: NoteListViewModel = viewModel(
-                            factory = NoteListViewModel.Factory(noteRepository)
-                        )
-                        NoteListScreen(
-                            viewModel = noteListViewModel,
-                            currentLanguageTag = currentTag,
-                            onToggleLanguage = { toggleLanguage(currentTag) },
-                            onNoteClick = { noteId ->
-                                navController.navigate("editor/$noteId")
+                Scaffold(
+                    containerColor = MaterialTheme.colorScheme.background,
+                    bottomBar = {
+                        if (showBottomBar) {
+                            NavigationBar(
+                                containerColor = MaterialTheme.colorScheme.surface,
+                                contentColor = MaterialTheme.colorScheme.onSurface
+                            ) {
+                                val itemColors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                                    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                NavigationBarItem(
+                                    selected = currentRoute == ROUTE_NOTE_LIST,
+                                    onClick = {
+                                        navController.navigate(ROUTE_NOTE_LIST) {
+                                            popUpTo(navController.graph.findStartDestination().id) {
+                                                saveState = true
+                                            }
+                                            launchSingleTop = true
+                                            restoreState = true
+                                        }
+                                    },
+                                    colors = itemColors,
+                                    icon = {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Filled.List,
+                                            contentDescription = null
+                                        )
+                                    },
+                                    label = {
+                                        Text(
+                                            text = stringResource(R.string.nav_notes),
+                                            style = MaterialTheme.typography.labelMedium
+                                        )
+                                    }
+                                )
+                                NavigationBarItem(
+                                    selected = currentRoute == ROUTE_SETTINGS,
+                                    onClick = {
+                                        navController.navigate(ROUTE_SETTINGS) {
+                                            popUpTo(navController.graph.findStartDestination().id) {
+                                                saveState = true
+                                            }
+                                            launchSingleTop = true
+                                            restoreState = true
+                                        }
+                                    },
+                                    colors = itemColors,
+                                    icon = {
+                                        Icon(
+                                            imageVector = Icons.Filled.Settings,
+                                            contentDescription = null
+                                        )
+                                    },
+                                    label = {
+                                        Text(
+                                            text = stringResource(R.string.nav_settings),
+                                            style = MaterialTheme.typography.labelMedium
+                                        )
+                                    }
+                                )
                             }
-                        )
+                        }
                     }
-
-                    composable(
-                        route = ROUTE_NOTE_EDITOR,
-                        arguments = listOf(navArgument(ARG_NOTE_ID) { type = NavType.StringType })
-                    ) { backStackEntry ->
-                        val noteId = backStackEntry.arguments?.getString(ARG_NOTE_ID).orEmpty()
-                        val editorViewModel: NoteEditorViewModel = viewModel(
-                            key = "editor_$noteId",
-                            factory = NoteEditorViewModel.Factory(
-                                noteId = noteId,
-                                noteRepository = noteRepository
+                ) { outerPadding ->
+                    NavHost(
+                        navController = navController,
+                        startDestination = ROUTE_NOTE_LIST,
+                        modifier = Modifier.padding(bottom = outerPadding.calculateBottomPadding())
+                    ) {
+                        composable(route = ROUTE_NOTE_LIST) {
+                            val noteListViewModel: NoteListViewModel = viewModel(
+                                factory = NoteListViewModel.Factory(noteRepository)
                             )
-                        )
-                        NoteEditorScreen(
-                            viewModel = editorViewModel,
-                            onNavigateBack = { navController.popBackStack() }
-                        )
+                            NoteListScreen(
+                                viewModel = noteListViewModel,
+                                currentLanguageTag = currentTag,
+                                onNoteClick = { noteId ->
+                                    navController.navigate("editor/$noteId")
+                                }
+                            )
+                        }
+
+                        composable(route = ROUTE_SETTINGS) {
+                            SettingsScreen(
+                                themeMode = themeMode,
+                                currentLanguageTag = currentTag,
+                                onSelectThemeMode = { mode ->
+                                    scope.launch { appPreferences.setThemeMode(mode) }
+                                },
+                                onSelectLanguage = { tag ->
+                                    applyLanguage(tag)
+                                }
+                            )
+                        }
+
+                        composable(
+                            route = ROUTE_NOTE_EDITOR,
+                            arguments = listOf(navArgument(ARG_NOTE_ID) { type = NavType.StringType })
+                        ) { entry ->
+                            val noteId = entry.arguments?.getString(ARG_NOTE_ID).orEmpty()
+                            val editorViewModel: NoteEditorViewModel = viewModel(
+                                key = "editor_$noteId",
+                                factory = NoteEditorViewModel.Factory(
+                                    noteId = noteId,
+                                    noteRepository = noteRepository
+                                )
+                            )
+                            NoteEditorScreen(
+                                viewModel = editorViewModel,
+                                onNavigateBack = { navController.popBackStack() }
+                            )
+                        }
                     }
                 }
             }
@@ -85,13 +208,13 @@ class MainActivity : AppCompatActivity() {
         return activeLocale?.language ?: "en"
     }
 
-    private fun toggleLanguage(currentTag: String) {
-        val nextTag = if (currentTag.startsWith("in") || currentTag.startsWith("id")) "en" else "in"
-        AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(nextTag))
+    private fun applyLanguage(languageTag: String) {
+        AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(languageTag))
     }
 
     companion object {
         private const val ROUTE_NOTE_LIST = "notes"
+        private const val ROUTE_SETTINGS = "settings"
         private const val ARG_NOTE_ID = "noteId"
         private const val ROUTE_NOTE_EDITOR = "editor/{$ARG_NOTE_ID}"
     }
