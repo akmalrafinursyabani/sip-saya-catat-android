@@ -38,7 +38,11 @@ class ThemeAccessibilityTest {
         assertWcagAA("Light primary/onPrimary", scheme.onPrimary, scheme.primary)
         assertWcagAA("Light primaryContainer/onPrimaryContainer", scheme.onPrimaryContainer, scheme.primaryContainer)
         assertWcagAA("Light secondary/onSecondary", scheme.onSecondary, scheme.secondary)
-        assertWcagAA("Light secondaryContainer/onSecondaryContainer", scheme.onSecondaryContainer, scheme.secondaryContainer)
+        assertWcagAA(
+            "Light secondaryContainer/onSecondaryContainer",
+            scheme.onSecondaryContainer,
+            scheme.secondaryContainer
+        )
         assertWcagAA("Light background/onBackground", scheme.onBackground, scheme.background)
         assertWcagAA("Light surface/onSurface", scheme.onSurface, scheme.surface)
         assertWcagAA("Light background/onSurfaceVariant", scheme.onSurfaceVariant, scheme.background)
@@ -52,7 +56,11 @@ class ThemeAccessibilityTest {
         assertWcagAA("Dark primary/onPrimary", scheme.onPrimary, scheme.primary)
         assertWcagAA("Dark primaryContainer/onPrimaryContainer", scheme.onPrimaryContainer, scheme.primaryContainer)
         assertWcagAA("Dark secondary/onSecondary", scheme.onSecondary, scheme.secondary)
-        assertWcagAA("Dark secondaryContainer/onSecondaryContainer", scheme.onSecondaryContainer, scheme.secondaryContainer)
+        assertWcagAA(
+            "Dark secondaryContainer/onSecondaryContainer",
+            scheme.onSecondaryContainer,
+            scheme.secondaryContainer
+        )
         assertWcagAA("Dark background/onBackground", scheme.onBackground, scheme.background)
         assertWcagAA("Dark surface/onSurface", scheme.onSurface, scheme.surface)
         assertWcagAA("Dark background/onSurfaceVariant", scheme.onSurfaceVariant, scheme.background)
