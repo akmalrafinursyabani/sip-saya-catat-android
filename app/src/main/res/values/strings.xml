@@ -1,3 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">My Application</string>
+    <!-- App Identity -->
+    <string name="app_name">Sip Saya Catat</string>
+    <string name="app_tagline">Your calm, local-first space for meeting notes and ideas.</string>
+
+    <!-- Navigation & General Actions -->
+    <string name="action_new_note">New note</string>
+    <string name="action_search_notes">Search notes</string>
+    <string name="action_sign_in">Sign in</string>
+    <string name="action_sign_in_to_sync">Sign in to sync your account</string>
+    <string name="action_sync_account">Sync notes across this account</string>
+    <string name="action_back_to_notes">Back to all notes</string>
+    <string name="action_retry">Try again</string>
+    <string name="action_switch_language">Switch language</string>
+
+    <!-- Formatting Toolbar Labels & Accessibility Content Descriptions -->
+    <string name="format_heading_1">H1</string>
+    <string name="format_heading_2">H2</string>
+    <string name="format_heading_3">H3</string>
+    <string name="format_body">Body</string>
+    <string name="format_bold">B</string>
+    <string name="format_italic">I</string>
+    <string name="format_underline">U</string>
+
+    <string name="cd_format_heading_1">Heading 1 style</string>
+    <string name="cd_format_heading_2">Heading 2 style</string>
+    <string name="cd_format_heading_3">Heading 3 style</string>
+    <string name="cd_format_body">Body text style</string>
+    <string name="cd_format_bold">Toggle bold text</string>
+    <string name="cd_format_italic">Toggle italic text</string>
+    <string name="cd_format_underline">Toggle underlined text</string>
+
+    <!-- Warm Notion-Style Status, Empty & Error Messages -->
+    <string name="status_guest_mode">Local-first mode — saved right on this device.</string>
+    <string name="status_offline_saved">Saved on this device — we\'ll sync it once you\'re back online.</string>
+    <string name="status_sync_success">All caught up! Your notes are synced across devices.</string>
+
+    <string name="empty_notes_title">A fresh page awaits</string>
+    <string name="empty_notes_body">Start writing your first meeting note right here — no account needed.</string>
+
+    <string name="error_note_missing_device_signed_in">This note doesn\'t exist on this device yet.</string>
+    <string name="error_note_missing_device_guest">This note isn\'t saved on this device.</string>
+    <string name="error_note_missing_everywhere">We couldn\'t find this note — it may have been deleted on another device.</string>
+    <string name="error_session_expired">Your session took a little break. Sign in again to keep your notes synced.</string>
+    <string name="error_validation_generic">Hmm, something in this note looks a bit off. Double-check your text and give it another try!</string>
+
+    <!-- Sprint 1 T1.1 Theme Foundation Preview -->
+    <string name="preview_badge_ready">Sprint 1 • Soft Green A11y Theme Ready</string>
+    <string name="preview_h1_sample">Heading 1 — Meeting Kickoff</string>
+    <string name="preview_h2_sample">Heading 2 — Key Decisions</string>
+    <string name="preview_h3_sample">Heading 3 — Next Actions</string>
+    <string name="preview_body_sample">Plus Jakarta Sans with WCAG 2.1 AA contrast keeps every note calm, crisp, and effortless to read.</string>
 </resources>

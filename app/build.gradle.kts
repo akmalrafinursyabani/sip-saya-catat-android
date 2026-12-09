@@ -4,13 +4,13 @@ plugins {
 }
 
 android {
-    namespace = "com.example.myapplication"
+    namespace = "id.arafindev.sipsayacatat"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "com.example.myapplication"
+        applicationId = "id.arafindev.sipsayacatat"
         minSdk = 30
         targetSdk = 37
         versionCode = 1
