@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- App Identity -->
+    <string name="app_name">Sip Saya Catat</string>
+    <string name="app_tagline">Ruang catatan rapat yang tenang, cepat, dan tersimpan rapi di perangkatmu.</string>
+
+    <!-- Navigation & General Actions -->
+    <string name="action_new_note">Catatan baru</string>
+    <string name="action_search_notes">Cari catatan</string>
+    <string name="action_sign_in">Masuk</string>
+    <string name="action_sign_in_to_sync">Masuk untuk sinkronisasi akun</string>
+    <string name="action_sync_account">Sinkronkan catatan di akun ini</string>
+    <string name="action_back_to_notes">Kembali ke semua catatan</string>
+    <string name="action_retry">Coba lagi</string>
+    <string name="action_switch_language">Ganti bahasa</string>
+
+    <!-- Formatting Toolbar Labels & Accessibility Content Descriptions -->
+    <string name="format_heading_1">H1</string>
+    <string name="format_heading_2">H2</string>
+    <string name="format_heading_3">H3</string>
+    <string name="format_body">Teks</string>
+    <string name="format_bold">B</string>
+    <string name="format_italic">I</string>
+    <string name="format_underline">U</string>
+
+    <string name="cd_format_heading_1">Gaya Judul 1</string>
+    <string name="cd_format_heading_2">Gaya Judul 2</string>
+    <string name="cd_format_heading_3">Gaya Judul 3</string>
+    <string name="cd_format_body">Gaya teks isi</string>
+    <string name="cd_format_bold">Aktifkan atau matikan teks tebal</string>
+    <string name="cd_format_italic">Aktifkan atau matikan teks miring</string>
+    <string name="cd_format_underline">Aktifkan atau matikan garis bawah</string>
+
+    <!-- Warm Notion-Style Status, Empty & Error Messages -->
+    <string name="status_guest_mode">Mode lokal — langsung tersimpan aman di perangkat ini.</string>
+    <string name="status_offline_saved">Tersimpan di perangkat ini — akan disinkronkan saat kamu online lagi.</string>
+    <string name="status_sync_success">Semua sudah rapi! Catatanmu tersinkronisasi di semua perangkat.</string>
+
+    <string name="empty_notes_title">Halaman baru siap diisi</string>
+    <string name="empty_notes_body">Mulai tulis catatan rapat pertamamu di sini — tanpa perlu buat akun dulu.</string>
+
+    <string name="error_note_missing_device_signed_in">Catatan ini belum ada di perangkat ini.</string>
+    <string name="error_note_missing_device_guest">Catatan ini belum tersimpan di perangkat ini.</string>
+    <string name="error_note_missing_everywhere">Catatan tidak ditemukan — mungkin sudah dihapus di perangkat lain.</string>
+    <string name="error_session_expired">Sesimu sedang istirahat sebentar. Masuk lagi ya biar catatan tetap sinkron.</string>
+    <string name="error_validation_generic">Hmm, ada bagian catatan yang belum pas. Coba cek lagi teks atau formatnya ya!</string>
+
+    <!-- Sprint 1 T1.1 Theme Foundation Preview -->
+    <string name="preview_badge_ready">Sprint 1 • Tema Soft Green A11y Siap</string>
+    <string name="preview_h1_sample">Judul 1 — Rapat Pembukaan</string>
+    <string name="preview_h2_sample">Judul 2 — Keputusan Utama</string>
+    <string name="preview_h3_sample">Judul 3 — Langkah Berikutnya</string>
+    <string name="preview_body_sample">Plus Jakarta Sans dengan kontras WCAG 2.1 AA membuat setiap catatan terasa tenang, jelas, dan nyaman dibaca.</string>
+</resources>
