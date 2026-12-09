@@ -42,6 +42,11 @@ data class Note(
     val deletedAt: String? = null,
     val syncStatus: SyncStatus = SyncStatus.LOCAL_ONLY
 ) {
+    fun fullPlainText(): String = blocks
+        .map { block -> block.spans.joinToString(separator = "") { it.text }.trim() }
+        .filter { it.isNotEmpty() }
+        .joinToString(separator = " ")
+
     fun plainTextPreview(maxLength: Int = 140): String {
         val raw = blocks
             .map { block -> block.spans.joinToString(separator = "") { it.text }.trim() }

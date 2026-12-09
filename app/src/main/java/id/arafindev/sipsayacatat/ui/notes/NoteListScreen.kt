@@ -25,27 +25,29 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -55,15 +57,18 @@ import id.arafindev.sipsayacatat.domain.model.Block
 import id.arafindev.sipsayacatat.domain.model.BlockType
 import id.arafindev.sipsayacatat.domain.model.InlineStyle
 import id.arafindev.sipsayacatat.domain.model.Note
+import id.arafindev.sipsayacatat.domain.model.NoteSortOrder
 import id.arafindev.sipsayacatat.domain.model.SyncStatus
 import id.arafindev.sipsayacatat.domain.model.TextSpan
+import id.arafindev.sipsayacatat.domain.search.HighlightRange
+import id.arafindev.sipsayacatat.domain.search.SearchHighlighter
+import id.arafindev.sipsayacatat.domain.util.NoteDateFormatter
 import id.arafindev.sipsayacatat.ui.theme.SipSayaCatatTheme
 
 @Composable
 fun NoteListScreen(
     viewModel: NoteListViewModel,
     currentLanguageTag: String,
-    onToggleLanguage: () -> Unit,
     onNoteClick: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -73,12 +78,12 @@ fun NoteListScreen(
         uiState = uiState,
         currentLanguageTag = currentLanguageTag,
         onSearchQueryChange = viewModel::onSearchQueryChange,
+        onSortOrderChange = viewModel::onSortOrderChange,
         onCreateNote = {
             viewModel.onCreateNote(onCreated = onNoteClick)
         },
         onNoteClick = onNoteClick,
         onDeleteNote = viewModel::onDeleteNote,
-        onToggleLanguage = onToggleLanguage,
         modifier = modifier
     )
 }
@@ -89,24 +94,15 @@ fun NoteListContent(
     uiState: NoteListUiState,
     currentLanguageTag: String,
     onSearchQueryChange: (String) -> Unit,
+    onSortOrderChange: (NoteSortOrder) -> Unit,
     onCreateNote: () -> Unit,
     onNoteClick: (String) -> Unit,
     onDeleteNote: (String) -> Unit,
-    onToggleLanguage: () -> Unit,
-    modifier: Modifier = Modifier,
-    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
+    modifier: Modifier = Modifier
 ) {
-    val languageToggleCd = stringResource(R.string.cd_language_toggle)
-    val languageLabel = if (currentLanguageTag.startsWith("in") || currentLanguageTag.startsWith("id")) {
-        stringResource(R.string.language_id)
-    } else {
-        stringResource(R.string.language_en)
-    }
-
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
             TopAppBar(
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -119,24 +115,6 @@ fun NoteListContent(
                         style = MaterialTheme.typography.titleLarge,
                         modifier = Modifier.semantics { heading() }
                     )
-                },
-                actions = {
-                    OutlinedButton(
-                        onClick = onToggleLanguage,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        shape = RoundedCornerShape(999.dp),
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                        modifier = Modifier
-                            .padding(end = 12.dp)
-                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                            .semantics { contentDescription = languageToggleCd }
-                    ) {
-                        Text(
-                            text = languageLabel,
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
                 }
             )
         },
@@ -165,7 +143,7 @@ fun NoteListContent(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             if (uiState.isGuestMode) {
                 Surface(
@@ -217,6 +195,11 @@ fun NoteListContent(
                 }
             )
 
+            SortFilterRow(
+                selectedSort = uiState.sortOrder,
+                onSelectSort = onSortOrderChange
+            )
+
             when {
                 uiState.isLoading -> {
                     Box(
@@ -230,19 +213,21 @@ fun NoteListContent(
                 uiState.notes.isEmpty() -> {
                     EmptyNotesCard(
                         isSearchActive = uiState.isSearchActive,
-                        modifier = Modifier.padding(top = 16.dp)
+                        modifier = Modifier.padding(top = 12.dp)
                     )
                 }
 
                 else -> {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(top = 4.dp, bottom = 96.dp),
+                        contentPadding = PaddingValues(top = 2.dp, bottom = 96.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         items(items = uiState.notes, key = { it.id }) { note ->
                             NoteListCard(
                                 note = note,
+                                searchQuery = uiState.searchQuery,
+                                currentLanguageTag = currentLanguageTag,
                                 onClick = { onNoteClick(note.id) },
                                 onDelete = { onDeleteNote(note.id) }
                             )
@@ -255,9 +240,90 @@ fun NoteListContent(
 }
 
 @Composable
-private fun NoteListCard(note: Note, onClick: () -> Unit, onDelete: () -> Unit, modifier: Modifier = Modifier) {
+private fun SortFilterRow(selectedSort: NoteSortOrder, onSelectSort: (NoteSortOrder) -> Unit) {
+    val chipColors = FilterChipDefaults.filterChipColors(
+        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+        selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+    )
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        FilterChip(
+            selected = selectedSort == NoteSortOrder.LATEST,
+            onClick = { onSelectSort(NoteSortOrder.LATEST) },
+            colors = chipColors,
+            border = FilterChipDefaults.filterChipBorder(
+                enabled = true,
+                selected = selectedSort == NoteSortOrder.LATEST,
+                borderColor = MaterialTheme.colorScheme.outlineVariant,
+                selectedBorderColor = MaterialTheme.colorScheme.primary
+            ),
+            label = {
+                Text(
+                    text = stringResource(R.string.sort_latest),
+                    style = MaterialTheme.typography.labelLarge
+                )
+            },
+            modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+        )
+        FilterChip(
+            selected = selectedSort == NoteSortOrder.OLDEST,
+            onClick = { onSelectSort(NoteSortOrder.OLDEST) },
+            colors = chipColors,
+            border = FilterChipDefaults.filterChipBorder(
+                enabled = true,
+                selected = selectedSort == NoteSortOrder.OLDEST,
+                borderColor = MaterialTheme.colorScheme.outlineVariant,
+                selectedBorderColor = MaterialTheme.colorScheme.primary
+            ),
+            label = {
+                Text(
+                    text = stringResource(R.string.sort_oldest),
+                    style = MaterialTheme.typography.labelLarge
+                )
+            },
+            modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+        )
+    }
+}
+
+@Composable
+private fun NoteListCard(
+    note: Note,
+    searchQuery: String,
+    currentLanguageTag: String,
+    onClick: () -> Unit,
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     val displayTitle = note.title.ifBlank { stringResource(R.string.note_untitled) }
-    val previewText = note.plainTextPreview().ifBlank { stringResource(R.string.note_empty_preview) }
+    val fullBody = note.fullPlainText()
+    val snippetResult = SearchHighlighter.buildBodySnippet(fullBodyText = fullBody, query = searchQuery)
+    val previewFallback = stringResource(R.string.note_empty_preview)
+    val previewText = snippetResult.text.ifBlank { previewFallback }
+
+    val highlightBg = MaterialTheme.colorScheme.primaryContainer
+    val highlightFg = MaterialTheme.colorScheme.onPrimaryContainer
+
+    val highlightedTitle = buildHighlightedText(
+        text = displayTitle,
+        ranges = SearchHighlighter.findMatchRanges(displayTitle, searchQuery),
+        highlightBackground = highlightBg,
+        highlightForeground = highlightFg
+    )
+    val highlightedPreview = buildHighlightedText(
+        text = previewText,
+        ranges = if (snippetResult.text.isNotBlank()) snippetResult.highlightRanges else emptyList(),
+        highlightBackground = highlightBg,
+        highlightForeground = highlightFg
+    )
+
+    val formattedDate = NoteDateFormatter.format(
+        isoTimestamp = note.updatedAt,
+        languageTag = currentLanguageTag
+    )
     val syncLabel = when (note.syncStatus) {
         SyncStatus.LOCAL_ONLY -> stringResource(R.string.note_status_local)
         SyncStatus.PENDING_SYNC -> stringResource(R.string.note_status_pending)
@@ -286,7 +352,7 @@ private fun NoteListCard(note: Note, onClick: () -> Unit, onDelete: () -> Unit, 
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = displayTitle,
+                    text = highlightedTitle,
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
@@ -306,7 +372,7 @@ private fun NoteListCard(note: Note, onClick: () -> Unit, onDelete: () -> Unit, 
             }
 
             Text(
-                text = previewText,
+                text = highlightedPreview,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2,
@@ -335,9 +401,36 @@ private fun NoteListCard(note: Note, onClick: () -> Unit, onDelete: () -> Unit, 
                     )
                 }
                 Text(
-                    text = note.updatedAt.take(10),
+                    text = formattedDate,
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+private fun buildHighlightedText(
+    text: String,
+    ranges: List<HighlightRange>,
+    highlightBackground: Color,
+    highlightForeground: Color
+): AnnotatedString {
+    if (ranges.isEmpty()) return AnnotatedString(text)
+    return buildAnnotatedString {
+        append(text)
+        ranges.forEach { range ->
+            val safeStart = range.start.coerceIn(0, text.length)
+            val safeEnd = range.end.coerceIn(safeStart, text.length)
+            if (safeEnd > safeStart) {
+                addStyle(
+                    style = SpanStyle(
+                        background = highlightBackground,
+                        color = highlightForeground,
+                        fontWeight = FontWeight.Bold
+                    ),
+                    start = safeStart,
+                    end = safeEnd
                 )
             }
         }
@@ -390,6 +483,25 @@ private fun EmptyNotesCard(isSearchActive: Boolean, modifier: Modifier = Modifie
 private val SamplePreviewNotes = listOf(
     Note(
         id = "550e8400-e29b-41d4-a716-446655440001",
+        title = "Weekend Breakfast Ideas",
+        blocks = listOf(
+            Block(
+                id = "blk_1",
+                type = BlockType.BODY,
+                spans = listOf(
+                    TextSpan(
+                        "Morning prep checklist for Sunday brunch with friends and family, " +
+                            "including warm sourdough toast, fresh fruit, coffee, and sides such as fried egg and avocado."
+                    )
+                )
+            )
+        ),
+        createdAt = "2026-12-12T09:00:00Z",
+        updatedAt = "2026-12-12T10:15:00Z",
+        syncStatus = SyncStatus.LOCAL_ONLY
+    ),
+    Note(
+        id = "550e8400-e29b-41d4-a716-446655440002",
         title = "Sprint 1 Kickoff",
         blocks = listOf(
             Block(
@@ -407,29 +519,13 @@ private val SamplePreviewNotes = listOf(
                 )
             )
         ),
-        createdAt = "2026-12-09T09:00:00Z",
-        updatedAt = "2026-12-09T10:15:00Z",
-        syncStatus = SyncStatus.LOCAL_ONLY
-    ),
-    Note(
-        id = "550e8400-e29b-41d4-a716-446655440002",
-        title = "Design System — Soft Green A11y",
-        blocks = listOf(
-            Block(
-                id = "blk_1",
-                type = BlockType.BODY,
-                spans = listOf(
-                    TextSpan("WCAG 2.1 AA contrast verified for Light & Dark palettes with Plus Jakarta Sans.")
-                )
-            )
-        ),
         createdAt = "2026-12-08T14:00:00Z",
         updatedAt = "2026-12-08T16:30:00Z",
         syncStatus = SyncStatus.SYNCED
     )
 )
 
-@Preview(showBackground = true, name = "Note List — Light (Populated)")
+@Preview(showBackground = true, name = "Note List — Light (EN Date)")
 @Composable
 private fun NoteListLightPreview() {
     SipSayaCatatTheme(darkTheme = false) {
@@ -437,31 +533,55 @@ private fun NoteListLightPreview() {
             uiState = NoteListUiState(isLoading = false, notes = SamplePreviewNotes),
             currentLanguageTag = "en",
             onSearchQueryChange = {},
+            onSortOrderChange = {},
             onCreateNote = {},
             onNoteClick = {},
-            onDeleteNote = {},
-            onToggleLanguage = {}
+            onDeleteNote = {}
         )
     }
 }
 
-@Preview(showBackground = true, name = "Note List — Dark (Populated)")
+@Preview(showBackground = true, name = "Note List — Search Highlight Snippet")
+@Composable
+private fun NoteListSearchHighlightPreview() {
+    SipSayaCatatTheme(darkTheme = false) {
+        NoteListContent(
+            uiState = NoteListUiState(
+                isLoading = false,
+                searchQuery = "fried",
+                notes = listOf(SamplePreviewNotes.first())
+            ),
+            currentLanguageTag = "en",
+            onSearchQueryChange = {},
+            onSortOrderChange = {},
+            onCreateNote = {},
+            onNoteClick = {},
+            onDeleteNote = {}
+        )
+    }
+}
+
+@Preview(showBackground = true, name = "Note List — Dark (ID Date & Oldest)")
 @Composable
 private fun NoteListDarkPreview() {
     SipSayaCatatTheme(darkTheme = true) {
         NoteListContent(
-            uiState = NoteListUiState(isLoading = false, notes = SamplePreviewNotes),
-            currentLanguageTag = "id",
+            uiState = NoteListUiState(
+                isLoading = false,
+                sortOrder = NoteSortOrder.OLDEST,
+                notes = SamplePreviewNotes.reversed()
+            ),
+            currentLanguageTag = "in",
             onSearchQueryChange = {},
+            onSortOrderChange = {},
             onCreateNote = {},
             onNoteClick = {},
-            onDeleteNote = {},
-            onToggleLanguage = {}
+            onDeleteNote = {}
         )
     }
 }
 
-@Preview(showBackground = true, name = "Note List — Light (Empty)")
+@Preview(showBackground = true, name = "Note List — Empty")
 @Composable
 private fun NoteListEmptyLightPreview() {
     SipSayaCatatTheme(darkTheme = false) {
@@ -469,30 +589,10 @@ private fun NoteListEmptyLightPreview() {
             uiState = NoteListUiState(isLoading = false, notes = emptyList()),
             currentLanguageTag = "en",
             onSearchQueryChange = {},
+            onSortOrderChange = {},
             onCreateNote = {},
             onNoteClick = {},
-            onDeleteNote = {},
-            onToggleLanguage = {}
-        )
-    }
-}
-
-@Preview(showBackground = true, name = "Note List — Search Empty")
-@Composable
-private fun NoteListSearchEmptyPreview() {
-    SipSayaCatatTheme(darkTheme = false) {
-        NoteListContent(
-            uiState = NoteListUiState(
-                isLoading = false,
-                searchQuery = "Trello",
-                notes = emptyList()
-            ),
-            currentLanguageTag = "en",
-            onSearchQueryChange = {},
-            onCreateNote = {},
-            onNoteClick = {},
-            onDeleteNote = {},
-            onToggleLanguage = {}
+            onDeleteNote = {}
         )
     }
 }

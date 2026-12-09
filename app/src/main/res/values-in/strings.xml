@@ -66,6 +66,24 @@
     <string name="cd_add_block">Tambah blok teks baru</string>
     <string name="cd_remove_block">Hapus blok</string>
 
+    <!-- Sort Filter, Bottom Navigation & Settings -->
+    <string name="sort_latest">Terbaru</string>
+    <string name="sort_oldest">Terlama</string>
+    <string name="nav_notes">Catatan</string>
+    <string name="nav_settings">Pengaturan</string>
+    <string name="settings_title">Pengaturan</string>
+    <string name="settings_appearance_title">Tampilan</string>
+    <string name="settings_appearance_subtitle">Atur tampilan Sip Saya Catat di perangkat ini.</string>
+    <string name="theme_system">Sistem</string>
+    <string name="theme_light">Terang</string>
+    <string name="theme_dark">Gelap</string>
+    <string name="settings_language_title">Bahasa</string>
+    <string name="settings_language_subtitle">Langsung mengubah menu, format tanggal, dan pesan aplikasi.</string>
+    <string name="language_english_full">English</string>
+    <string name="language_indonesian_full">Bahasa Indonesia</string>
+    <string name="settings_sync_title">Sinkronisasi Cloud</string>
+    <string name="settings_sync_coming_soon">Masuk dengan email &amp; sinkronisasi antar perangkat hadir di Sprint 2 — catatanmu tetap tersimpan aman di perangkat ini.</string>
+
     <string name="error_note_missing_device_signed_in">Catatan ini belum ada di perangkat ini.</string>
     <string name="error_note_missing_device_guest">Catatan ini belum tersimpan di perangkat ini.</string>
     <string name="error_note_missing_everywhere">Catatan tidak ditemukan — mungkin sudah dihapus di perangkat lain.</string>
