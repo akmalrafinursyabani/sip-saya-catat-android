@@ -53,9 +53,14 @@ import id.arafindev.sipsayacatat.ui.theme.SipSayaCatatTheme
 fun NoteEditorScreen(viewModel: NoteEditorViewModel, onNavigateBack: () -> Unit, modifier: Modifier = Modifier) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    val handleBack: () -> Unit = {
-        viewModel.flushSaveNow()
-        onNavigateBack()
+    val handleBack: () -> Unit = remember(viewModel, onNavigateBack) {
+        {
+            viewModel.flushSaveNow()
+            onNavigateBack()
+        }
+    }
+    val handleDelete: () -> Unit = remember(viewModel, onNavigateBack) {
+        { viewModel.onDeleteCurrentNote(onDeleted = onNavigateBack) }
     }
 
     BackHandler(onBack = handleBack)
@@ -63,7 +68,7 @@ fun NoteEditorScreen(viewModel: NoteEditorViewModel, onNavigateBack: () -> Unit,
     NoteEditorContent(
         uiState = uiState,
         onNavigateBack = handleBack,
-        onDeleteNote = { viewModel.onDeleteCurrentNote(onDeleted = onNavigateBack) },
+        onDeleteNote = handleDelete,
         onTitleChange = viewModel::onTitleChange,
         onDocumentTextChange = viewModel::onDocumentTextChange,
         onDocumentSelectionChange = viewModel::onDocumentSelectionChange,
@@ -73,7 +78,6 @@ fun NoteEditorScreen(viewModel: NoteEditorViewModel, onNavigateBack: () -> Unit,
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NoteEditorContent(
     uiState: NoteEditorUiState,
@@ -86,66 +90,21 @@ fun NoteEditorContent(
     onToggleInlineStyle: (InlineStyle) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val saveBadgeText = when (uiState.saveStatus) {
-        EditorSaveStatus.SAVING -> stringResource(R.string.editor_status_saving)
-        EditorSaveStatus.SAVED -> stringResource(R.string.editor_status_saved_local)
-        EditorSaveStatus.IDLE -> null
-    }
+    val showEditorChrome = !uiState.isLoading && !uiState.isMissingOnDevice
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    titleContentColor = MaterialTheme.colorScheme.onBackground
-                ),
-                navigationIcon = {
-                    IconButton(
-                        onClick = onNavigateBack,
-                        modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.cd_navigate_back)
-                        )
-                    }
-                },
-                title = {
-                    if (!uiState.isLoading && !uiState.isMissingOnDevice && saveBadgeText != null) {
-                        Surface(
-                            color = MaterialTheme.colorScheme.secondaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                            shape = RoundedCornerShape(999.dp)
-                        ) {
-                            Text(
-                                text = saveBadgeText,
-                                style = MaterialTheme.typography.labelMedium,
-                                maxLines = 1,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                            )
-                        }
-                    }
-                },
-                actions = {
-                    if (!uiState.isLoading && !uiState.isMissingOnDevice) {
-                        IconButton(
-                            onClick = onDeleteNote,
-                            modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Delete,
-                                contentDescription = stringResource(R.string.cd_delete_current_note),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
+            EditorTopBar(
+                saveStatus = uiState.saveStatus,
+                showEditorActions = showEditorChrome,
+                onNavigateBack = onNavigateBack,
+                onDeleteNote = onDeleteNote
             )
         },
         bottomBar = {
-            if (!uiState.isLoading && !uiState.isMissingOnDevice) {
+            if (showEditorChrome) {
                 FormattingToolbar(
                     activeBlockType = uiState.activeBlockType,
                     activeInlineStyles = uiState.activeTypingStyles,
@@ -213,6 +172,7 @@ fun NoteEditorContent(
                         activeBlockType = uiState.activeBlockType,
                         selectionStart = uiState.selectionStart,
                         selectionEnd = uiState.selectionEnd,
+                        selectionVersion = uiState.selectionVersion,
                         onTextChange = onDocumentTextChange,
                         onSelectionChange = onDocumentSelectionChange,
                         modifier = Modifier
@@ -223,6 +183,69 @@ fun NoteEditorContent(
             }
         }
     }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun EditorTopBar(
+    saveStatus: EditorSaveStatus,
+    showEditorActions: Boolean,
+    onNavigateBack: () -> Unit,
+    onDeleteNote: () -> Unit
+) {
+    val saveBadgeText = when (saveStatus) {
+        EditorSaveStatus.SAVING -> stringResource(R.string.editor_status_saving)
+        EditorSaveStatus.SAVED -> stringResource(R.string.editor_status_saved_local)
+        EditorSaveStatus.IDLE -> null
+    }
+
+    TopAppBar(
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = MaterialTheme.colorScheme.background,
+            titleContentColor = MaterialTheme.colorScheme.onBackground
+        ),
+        navigationIcon = {
+            IconButton(
+                onClick = onNavigateBack,
+                modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = stringResource(R.string.cd_navigate_back)
+                )
+            }
+        },
+        title = {
+            if (showEditorActions && saveBadgeText != null) {
+                Surface(
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    shape = RoundedCornerShape(999.dp)
+                ) {
+                    Text(
+                        text = saveBadgeText,
+                        style = MaterialTheme.typography.labelMedium,
+                        maxLines = 1,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    )
+                }
+            }
+        },
+        actions = {
+            if (showEditorActions) {
+                IconButton(
+                    onClick = onDeleteNote,
+                    modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Delete,
+                        contentDescription = stringResource(R.string.cd_delete_current_note),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+    )
 }
 
 @Composable
@@ -265,16 +288,18 @@ private fun UnifiedDocumentCanvas(
     activeBlockType: BlockType,
     selectionStart: Int,
     selectionEnd: Int,
+    selectionVersion: Int,
     onTextChange: (newText: String, start: Int, end: Int) -> Unit,
     onSelectionChange: (start: Int, end: Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val typography = MaterialTheme.typography
-    val annotated = remember(blocks, typography) {
-        BlockSpanMapper.toDocumentAnnotatedString(blocks, typography)
+    val listMarkerColor = MaterialTheme.colorScheme.primary
+    val annotated = remember(blocks, typography, listMarkerColor) {
+        BlockSpanMapper.toDocumentAnnotatedString(blocks, typography, listMarkerColor)
     }
 
-    var localSelection by remember(noteId) {
+    var localSelection by remember(noteId, selectionVersion) {
         mutableStateOf(
             TextRange(
                 selectionStart.coerceIn(0, annotated.length),
@@ -282,17 +307,30 @@ private fun UnifiedDocumentCanvas(
             )
         )
     }
+    // Preserve IME composition during normal typing so Samsung Keyboard / Gboard never restarts
+    // mid-word, and clear it only when selectionVersion increments (auto-list/reload/toolbar style).
+    var localComposition by remember(noteId, selectionVersion) {
+        mutableStateOf<TextRange?>(null)
+    }
 
     val clampedSelection = TextRange(
         start = localSelection.start.coerceIn(0, annotated.length),
         end = localSelection.end.coerceIn(0, annotated.length)
     )
+    val clampedComposition = localComposition?.let { comp ->
+        val start = comp.start.coerceIn(0, annotated.length)
+        val end = comp.end.coerceIn(start, annotated.length)
+        if (end > start) TextRange(start, end) else null
+    }
     val fieldValue = TextFieldValue(
         annotatedString = annotated,
-        selection = clampedSelection
+        selection = clampedSelection,
+        composition = clampedComposition
     )
 
-    val baseStyle = BlockSpanMapper.toTextStyle(activeBlockType, typography).copy(
+    // Always bind BasicTextField's textStyle to the active block type so toggling H1 <-> Body
+    // immediately resizes the caret height even on empty lines.
+    val canvasBaseStyle = BlockSpanMapper.toTextStyle(activeBlockType, typography).copy(
         color = MaterialTheme.colorScheme.onBackground
     )
 
@@ -300,13 +338,14 @@ private fun UnifiedDocumentCanvas(
         value = fieldValue,
         onValueChange = { updated ->
             localSelection = updated.selection
+            localComposition = updated.composition
             if (updated.text != annotated.text) {
                 onTextChange(updated.text, updated.selection.start, updated.selection.end)
             } else {
                 onSelectionChange(updated.selection.start, updated.selection.end)
             }
         },
-        textStyle = baseStyle,
+        textStyle = canvasBaseStyle,
         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
         modifier = modifier,
         decorationBox = { innerTextField ->
@@ -318,7 +357,7 @@ private fun UnifiedDocumentCanvas(
                 if (annotated.text.isEmpty()) {
                     Text(
                         text = stringResource(R.string.editor_block_placeholder),
-                        style = baseStyle,
+                        style = canvasBaseStyle,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
                     )
                 }
@@ -331,24 +370,31 @@ private fun UnifiedDocumentCanvas(
 private val SampleEditorBlocks = listOf(
     Block(
         id = "blk_1",
-        type = BlockType.H1,
-        spans = listOf(TextSpan("Sprint 1 Kickoff"))
+        type = BlockType.H2,
+        spans = listOf(TextSpan("Indomaret"))
     ),
     Block(
         id = "blk_2",
-        type = BlockType.H2,
-        spans = listOf(TextSpan("Key Decisions"))
+        type = BlockType.BULLET_LIST,
+        spans = listOf(TextSpan("Telur 2kg"))
     ),
     Block(
         id = "blk_3",
-        type = BlockType.BODY,
+        type = BlockType.BULLET_LIST,
         spans = listOf(
-            TextSpan("Use "),
-            TextSpan("Structured JSON Blocks", listOf(InlineStyle.BOLD, InlineStyle.UNDERLINE)),
-            TextSpan(" so Android and Web stay "),
-            TextSpan("effortlessly in sync", listOf(InlineStyle.ITALIC)),
-            TextSpan(".")
+            TextSpan("Daging sapi ", listOf(InlineStyle.BOLD)),
+            TextSpan("5kg")
         )
+    ),
+    Block(
+        id = "blk_4",
+        type = BlockType.NUMBERED_LIST,
+        spans = listOf(TextSpan("Checkout via QRIS"))
+    ),
+    Block(
+        id = "blk_5",
+        type = BlockType.NUMBERED_LIST,
+        spans = listOf(TextSpan("Simpan struk belanja", listOf(InlineStyle.ITALIC)))
     )
 )
 

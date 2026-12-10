@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -39,8 +40,8 @@ import id.arafindev.sipsayacatat.ui.theme.SipSayaCatatTheme
 
 /**
  * Sticky bottom rich-text formatting toolbar pinned above the software keyboard (`imePadding`).
- * Every control meets the 48dp x 48dp A11y touch target, uses Soft Green fill + visible border
- * (never color alone), and announces localized `contentDescription` + `selected` semantics.
+ * Groups Headings/Body, Inline styles (B/I/U), and Lists (`•`, `1.`, `a.`) in a smooth scrollable
+ * bar where every control meets 48dp touch height and localized A11y semantics.
  */
 @Composable
 fun FormattingToolbar(
@@ -58,7 +59,7 @@ fun FormattingToolbar(
         color = MaterialTheme.colorScheme.surface,
         tonalElevation = 2.dp
     ) {
-        androidx.compose.foundation.layout.Column(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.fillMaxWidth()) {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Row(
                 modifier = Modifier
@@ -93,12 +94,7 @@ fun FormattingToolbar(
                     onClick = { onSelectBlockType(BlockType.BODY) }
                 )
 
-                VerticalDivider(
-                    modifier = Modifier
-                        .height(28.dp)
-                        .padding(horizontal = 2.dp),
-                    color = MaterialTheme.colorScheme.outlineVariant
-                )
+                ToolbarDivider()
 
                 FormatChipButton(
                     label = stringResource(R.string.format_bold),
@@ -121,9 +117,41 @@ fun FormattingToolbar(
                     textDecoration = TextDecoration.Underline,
                     onClick = { onToggleInlineStyle(InlineStyle.UNDERLINE) }
                 )
+
+                ToolbarDivider()
+
+                FormatChipButton(
+                    label = stringResource(R.string.format_bullet_list),
+                    description = stringResource(R.string.cd_format_bullet_list),
+                    isSelected = activeBlockType == BlockType.BULLET_LIST,
+                    fontWeight = FontWeight.Bold,
+                    onClick = { onSelectBlockType(BlockType.BULLET_LIST) }
+                )
+                FormatChipButton(
+                    label = stringResource(R.string.format_numbered_list),
+                    description = stringResource(R.string.cd_format_numbered_list),
+                    isSelected = activeBlockType == BlockType.NUMBERED_LIST,
+                    onClick = { onSelectBlockType(BlockType.NUMBERED_LIST) }
+                )
+                FormatChipButton(
+                    label = stringResource(R.string.format_alpha_list),
+                    description = stringResource(R.string.cd_format_alpha_list),
+                    isSelected = activeBlockType == BlockType.ALPHA_LIST,
+                    onClick = { onSelectBlockType(BlockType.ALPHA_LIST) }
+                )
             }
         }
     }
+}
+
+@Composable
+private fun ToolbarDivider() {
+    VerticalDivider(
+        modifier = Modifier
+            .height(26.dp)
+            .padding(horizontal = 2.dp),
+        color = MaterialTheme.colorScheme.outlineVariant
+    )
 }
 
 @Composable
@@ -132,6 +160,7 @@ private fun FormatChipButton(
     description: String,
     isSelected: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
     fontWeight: FontWeight = FontWeight.SemiBold,
     fontStyle: FontStyle = FontStyle.Normal,
     textDecoration: TextDecoration = TextDecoration.None
@@ -158,7 +187,7 @@ private fun FormatChipButton(
         contentColor = contentColor,
         shape = RoundedCornerShape(10.dp),
         border = borderStroke,
-        modifier = Modifier
+        modifier = modifier
             .defaultMinSize(minWidth = 44.dp, minHeight = 48.dp)
             .semantics {
                 role = Role.Button
@@ -168,10 +197,11 @@ private fun FormatChipButton(
     ) {
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier.padding(horizontal = 9.dp, vertical = 10.dp)
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp)
         ) {
             Text(
                 text = label,
+                maxLines = 1,
                 style = MaterialTheme.typography.labelLarge.copy(
                     fontWeight = fontWeight,
                     fontStyle = fontStyle,
@@ -182,12 +212,12 @@ private fun FormatChipButton(
     }
 }
 
-@Preview(showBackground = true, name = "Formatting Toolbar — Light")
+@Preview(showBackground = true, widthDp = 420, name = "Formatting Toolbar — Light")
 @Composable
 private fun FormattingToolbarLightPreview() {
     SipSayaCatatTheme(darkTheme = false) {
         FormattingToolbar(
-            activeBlockType = BlockType.H1,
+            activeBlockType = BlockType.ALPHA_LIST,
             activeInlineStyles = setOf(InlineStyle.BOLD, InlineStyle.UNDERLINE),
             onSelectBlockType = {},
             onToggleInlineStyle = {}
@@ -195,12 +225,12 @@ private fun FormattingToolbarLightPreview() {
     }
 }
 
-@Preview(showBackground = true, name = "Formatting Toolbar — Dark")
+@Preview(showBackground = true, widthDp = 420, name = "Formatting Toolbar — Dark")
 @Composable
 private fun FormattingToolbarDarkPreview() {
     SipSayaCatatTheme(darkTheme = true) {
         FormattingToolbar(
-            activeBlockType = BlockType.BODY,
+            activeBlockType = BlockType.NUMBERED_LIST,
             activeInlineStyles = setOf(InlineStyle.ITALIC),
             onSelectBlockType = {},
             onToggleInlineStyle = {}

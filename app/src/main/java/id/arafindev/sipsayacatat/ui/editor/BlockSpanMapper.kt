@@ -1,8 +1,8 @@
 package id.arafindev.sipsayacatat.ui.editor
 
 import androidx.compose.material3.Typography
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.ParagraphStyle
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -14,18 +14,21 @@ import id.arafindev.sipsayacatat.domain.model.Block
 import id.arafindev.sipsayacatat.domain.model.BlockType
 import id.arafindev.sipsayacatat.domain.model.InlineStyle
 import id.arafindev.sipsayacatat.domain.model.TextSpan
+import id.arafindev.sipsayacatat.domain.richtext.DocumentEditor
 import id.arafindev.sipsayacatat.domain.richtext.SpanStyleEditor
 
 /**
  * Maps pure-Kotlin domain blocks & spans to Jetpack Compose AnnotatedString and Material 3 styles.
+ * Uses SpanStyle only (no ParagraphStyle ranges) inside BasicTextField so Compose renders crisp
+ * single-line paragraph breaks with zero phantom blank lines or cursor-offset glitches.
  */
 object BlockSpanMapper {
 
-    /**
-     * Renders an entire list of structured blocks into ONE seamless AnnotatedString
-     * (preserving H1–H3 / Body typography per paragraph + inline Bold, Italic, Underline).
-     */
-    fun toDocumentAnnotatedString(blocks: List<Block>, typography: Typography): AnnotatedString {
+    fun toDocumentAnnotatedString(
+        blocks: List<Block>,
+        typography: Typography,
+        listMarkerColor: Color = Color.Unspecified
+    ): AnnotatedString {
         if (blocks.isEmpty()) return AnnotatedString("")
 
         return buildAnnotatedString {
@@ -37,9 +40,18 @@ object BlockSpanMapper {
                     fontWeight = blockStyle.fontWeight,
                     letterSpacing = blockStyle.letterSpacing
                 )
-                val paragraphStyle = ParagraphStyle(lineHeight = blockStyle.lineHeight)
 
-                val blockStart = length
+                val prefix = DocumentEditor.prefixForBlock(blocks, index)
+                if (prefix.isNotEmpty()) {
+                    val markerStyle = baseSpanStyle.copy(
+                        fontWeight = FontWeight.Bold,
+                        color = listMarkerColor
+                    )
+                    withStyle(style = markerStyle) {
+                        append(prefix)
+                    }
+                }
+
                 val normalizedSpans = SpanStyleEditor.normalize(block.spans)
                 normalizedSpans.forEach { span ->
                     if (span.text.isEmpty()) return@forEach
@@ -49,13 +61,11 @@ object BlockSpanMapper {
                         append(span.text)
                     }
                 }
-                val blockEnd = length
-                if (blockEnd > blockStart) {
-                    addStyle(style = paragraphStyle, start = blockStart, end = blockEnd)
-                }
 
                 if (index < blocks.lastIndex) {
-                    append("\n")
+                    withStyle(style = baseSpanStyle) {
+                        append("\n")
+                    }
                 }
             }
         }
@@ -104,7 +114,10 @@ object BlockSpanMapper {
         BlockType.H1 -> typography.headlineLarge
         BlockType.H2 -> typography.headlineMedium
         BlockType.H3 -> typography.headlineSmall
-        BlockType.BODY -> typography.bodyLarge
+        BlockType.BODY,
+        BlockType.BULLET_LIST,
+        BlockType.NUMBERED_LIST,
+        BlockType.ALPHA_LIST -> typography.bodyLarge
     }
 
     private fun List<InlineStyle>.toComposeSpanStyle(): SpanStyle? {

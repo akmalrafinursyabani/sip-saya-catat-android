@@ -22,6 +22,9 @@
     <string name="format_bold">B</string>
     <string name="format_italic">I</string>
     <string name="format_underline">U</string>
+    <string name="format_bullet_list">•</string>
+    <string name="format_numbered_list">1.</string>
+    <string name="format_alpha_list">a.</string>
 
     <string name="cd_format_heading_1">Heading 1 style</string>
     <string name="cd_format_heading_2">Heading 2 style</string>
@@ -30,6 +33,9 @@
     <string name="cd_format_bold">Toggle bold text</string>
     <string name="cd_format_italic">Toggle italic text</string>
     <string name="cd_format_underline">Toggle underlined text</string>
+    <string name="cd_format_bullet_list">Toggle bullet list</string>
+    <string name="cd_format_numbered_list">Toggle numbered list (1. 2. 3.)</string>
+    <string name="cd_format_alpha_list">Toggle alphabetical list (a. b. c.)</string>
 
     <!-- Warm Notion-Style Status, Empty & Error Messages -->
     <string name="status_guest_mode">Local-first mode — saved right on this device.</string>

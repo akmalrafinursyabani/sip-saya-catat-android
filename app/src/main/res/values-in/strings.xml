@@ -22,6 +22,9 @@
     <string name="format_bold">B</string>
     <string name="format_italic">I</string>
     <string name="format_underline">U</string>
+    <string name="format_bullet_list">•</string>
+    <string name="format_numbered_list">1.</string>
+    <string name="format_alpha_list">a.</string>
 
     <string name="cd_format_heading_1">Gaya Judul 1</string>
     <string name="cd_format_heading_2">Gaya Judul 2</string>
@@ -30,6 +33,9 @@
     <string name="cd_format_bold">Aktifkan atau matikan teks tebal</string>
     <string name="cd_format_italic">Aktifkan atau matikan teks miring</string>
     <string name="cd_format_underline">Aktifkan atau matikan garis bawah</string>
+    <string name="cd_format_bullet_list">Aktifkan atau matikan daftar poin</string>
+    <string name="cd_format_numbered_list">Aktifkan atau matikan daftar angka (1. 2. 3.)</string>
+    <string name="cd_format_alpha_list">Aktifkan atau matikan daftar huruf (a. b. c.)</string>
 
     <!-- Warm Notion-Style Status, Empty & Error Messages -->
     <string name="status_guest_mode">Mode lokal — langsung tersimpan aman di perangkat ini.</string>
