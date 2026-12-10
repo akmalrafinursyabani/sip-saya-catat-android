@@ -213,6 +213,7 @@ fun NoteEditorContent(
                         activeBlockType = uiState.activeBlockType,
                         selectionStart = uiState.selectionStart,
                         selectionEnd = uiState.selectionEnd,
+                        selectionVersion = uiState.selectionVersion,
                         onTextChange = onDocumentTextChange,
                         onSelectionChange = onDocumentSelectionChange,
                         modifier = Modifier
@@ -265,16 +266,18 @@ private fun UnifiedDocumentCanvas(
     activeBlockType: BlockType,
     selectionStart: Int,
     selectionEnd: Int,
+    selectionVersion: Int,
     onTextChange: (newText: String, start: Int, end: Int) -> Unit,
     onSelectionChange: (start: Int, end: Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val typography = MaterialTheme.typography
-    val annotated = remember(blocks, typography) {
-        BlockSpanMapper.toDocumentAnnotatedString(blocks, typography)
+    val listMarkerColor = MaterialTheme.colorScheme.primary
+    val annotated = remember(blocks, typography, listMarkerColor) {
+        BlockSpanMapper.toDocumentAnnotatedString(blocks, typography, listMarkerColor)
     }
 
-    var localSelection by remember(noteId) {
+    var localSelection by remember(noteId, selectionVersion) {
         mutableStateOf(
             TextRange(
                 selectionStart.coerceIn(0, annotated.length),
@@ -292,9 +295,15 @@ private fun UnifiedDocumentCanvas(
         selection = clampedSelection
     )
 
-    val baseStyle = BlockSpanMapper.toTextStyle(activeBlockType, typography).copy(
-        color = MaterialTheme.colorScheme.onBackground
-    )
+    val canvasBaseStyle = if (annotated.text.isEmpty()) {
+        BlockSpanMapper.toTextStyle(activeBlockType, typography).copy(
+            color = MaterialTheme.colorScheme.onBackground
+        )
+    } else {
+        typography.bodyLarge.copy(
+            color = MaterialTheme.colorScheme.onBackground
+        )
+    }
 
     BasicTextField(
         value = fieldValue,
@@ -306,7 +315,7 @@ private fun UnifiedDocumentCanvas(
                 onSelectionChange(updated.selection.start, updated.selection.end)
             }
         },
-        textStyle = baseStyle,
+        textStyle = canvasBaseStyle,
         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
         modifier = modifier,
         decorationBox = { innerTextField ->
@@ -318,7 +327,7 @@ private fun UnifiedDocumentCanvas(
                 if (annotated.text.isEmpty()) {
                     Text(
                         text = stringResource(R.string.editor_block_placeholder),
-                        style = baseStyle,
+                        style = canvasBaseStyle,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
                     )
                 }
@@ -331,24 +340,31 @@ private fun UnifiedDocumentCanvas(
 private val SampleEditorBlocks = listOf(
     Block(
         id = "blk_1",
-        type = BlockType.H1,
-        spans = listOf(TextSpan("Sprint 1 Kickoff"))
+        type = BlockType.H2,
+        spans = listOf(TextSpan("Indomaret"))
     ),
     Block(
         id = "blk_2",
-        type = BlockType.H2,
-        spans = listOf(TextSpan("Key Decisions"))
+        type = BlockType.BULLET_LIST,
+        spans = listOf(TextSpan("Telur 2kg"))
     ),
     Block(
         id = "blk_3",
-        type = BlockType.BODY,
+        type = BlockType.BULLET_LIST,
         spans = listOf(
-            TextSpan("Use "),
-            TextSpan("Structured JSON Blocks", listOf(InlineStyle.BOLD, InlineStyle.UNDERLINE)),
-            TextSpan(" so Android and Web stay "),
-            TextSpan("effortlessly in sync", listOf(InlineStyle.ITALIC)),
-            TextSpan(".")
+            TextSpan("Daging sapi ", listOf(InlineStyle.BOLD)),
+            TextSpan("5kg")
         )
+    ),
+    Block(
+        id = "blk_4",
+        type = BlockType.NUMBERED_LIST,
+        spans = listOf(TextSpan("Checkout via QRIS"))
+    ),
+    Block(
+        id = "blk_5",
+        type = BlockType.NUMBERED_LIST,
+        spans = listOf(TextSpan("Simpan struk belanja", listOf(InlineStyle.ITALIC)))
     )
 )
 

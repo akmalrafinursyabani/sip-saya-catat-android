@@ -31,11 +31,23 @@ class BlocksTypeConverterTest {
                     TextSpan(" before "),
                     TextSpan("Day 2", listOf(InlineStyle.ITALIC))
                 )
+            ),
+            Block(
+                id = "blk_3",
+                type = BlockType.BULLET_LIST,
+                spans = listOf(TextSpan("Telur 2kg"))
+            ),
+            Block(
+                id = "blk_4",
+                type = BlockType.NUMBERED_LIST,
+                spans = listOf(TextSpan("Daging sapi 5kg"))
             )
         )
 
         val json = converter.fromBlocks(original)
         assertTrue(json.contains("\"type\":\"h1\""))
+        assertTrue(json.contains("\"type\":\"bullet_list\""))
+        assertTrue(json.contains("\"type\":\"numbered_list\""))
         assertTrue(json.contains("\"styles\":[\"bold\",\"underline\"]"))
 
         val restored = converter.toBlocks(json)

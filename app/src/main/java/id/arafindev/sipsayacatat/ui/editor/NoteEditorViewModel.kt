@@ -65,6 +65,7 @@ class NoteEditorViewModel(
                         blocks = normalizedBlocks,
                         selectionStart = initialCursor,
                         selectionEnd = initialCursor,
+                        selectionVersion = it.selectionVersion + 1,
                         activeTypingStyles = DocumentEditor.activeStylesAt(
                             normalizedBlocks,
                             initialCursor,
@@ -96,27 +97,38 @@ class NoteEditorViewModel(
 
     fun onDocumentTextChange(newText: String, selectionStart: Int, selectionEnd: Int) {
         _uiState.update { state ->
-            val updatedBlocks = DocumentEditor.applyDocumentDiff(
+            val editResult = DocumentEditor.applyDocumentEdit(
                 blocks = state.blocks,
                 newText = newText,
+                selectionStart = selectionStart,
+                selectionEnd = selectionEnd,
                 activeTypingStyles = state.activeTypingStyles,
                 blockIdGenerator = blockIdGenerator
             )
-            val refreshedStyles = if (newText.endsWith('\n') ||
+            val enteredNewLine = newText.endsWith('\n') ||
                 (
                     selectionStart > 0 &&
                         selectionStart <= newText.length &&
                         newText[selectionStart - 1] == '\n'
                     )
-            ) {
-                emptySet()
+            val refreshedStyles = if (enteredNewLine || editResult.didAdjustSelection) {
+                DocumentEditor.activeStylesAt(
+                    editResult.blocks,
+                    editResult.selectionStart,
+                    editResult.selectionEnd
+                )
             } else {
                 state.activeTypingStyles
             }
             state.copy(
-                blocks = updatedBlocks,
-                selectionStart = selectionStart,
-                selectionEnd = selectionEnd,
+                blocks = editResult.blocks,
+                selectionStart = editResult.selectionStart,
+                selectionEnd = editResult.selectionEnd,
+                selectionVersion = if (editResult.didAdjustSelection) {
+                    state.selectionVersion + 1
+                } else {
+                    state.selectionVersion
+                },
                 activeTypingStyles = refreshedStyles,
                 saveStatus = EditorSaveStatus.SAVING
             )
@@ -126,14 +138,21 @@ class NoteEditorViewModel(
 
     fun onChangeBlockType(newType: BlockType) {
         _uiState.update { state ->
-            val updatedBlocks = DocumentEditor.changeBlockType(
+            val result = DocumentEditor.changeBlockTypeWithSelection(
                 blocks = state.blocks,
                 selectionStart = state.selectionStart,
                 selectionEnd = state.selectionEnd,
                 newType = newType
             )
             state.copy(
-                blocks = updatedBlocks,
+                blocks = result.blocks,
+                selectionStart = result.selectionStart,
+                selectionEnd = result.selectionEnd,
+                selectionVersion = if (result.didAdjustSelection) {
+                    state.selectionVersion + 1
+                } else {
+                    state.selectionVersion
+                },
                 saveStatus = EditorSaveStatus.SAVING
             )
         }

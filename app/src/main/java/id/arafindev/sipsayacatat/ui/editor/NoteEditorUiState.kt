@@ -19,6 +19,7 @@ data class NoteEditorUiState(
     val blocks: List<Block> = emptyList(),
     val selectionStart: Int = 0,
     val selectionEnd: Int = 0,
+    val selectionVersion: Int = 0,
     val activeTypingStyles: Set<InlineStyle> = emptySet(),
     val saveStatus: EditorSaveStatus = EditorSaveStatus.IDLE,
     val isGuestMode: Boolean = true
