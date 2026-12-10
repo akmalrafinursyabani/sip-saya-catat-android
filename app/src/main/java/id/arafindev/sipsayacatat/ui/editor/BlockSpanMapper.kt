@@ -63,7 +63,9 @@ object BlockSpanMapper {
                 }
 
                 if (index < blocks.lastIndex) {
-                    append("\n")
+                    withStyle(style = baseSpanStyle) {
+                        append("\n")
+                    }
                 }
             }
         }
@@ -114,7 +116,8 @@ object BlockSpanMapper {
         BlockType.H3 -> typography.headlineSmall
         BlockType.BODY,
         BlockType.BULLET_LIST,
-        BlockType.NUMBERED_LIST -> typography.bodyLarge
+        BlockType.NUMBERED_LIST,
+        BlockType.ALPHA_LIST -> typography.bodyLarge
     }
 
     private fun List<InlineStyle>.toComposeSpanStyle(): SpanStyle? {

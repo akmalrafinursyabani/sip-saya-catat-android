@@ -156,6 +156,54 @@ class DocumentEditorTest {
     }
 
     @Test
+    fun typingADotSpace_convertsToAlphaListIncrementsABAndTogglesFromToolbar() {
+        var nextId = 2
+        val initial = listOf(Block(id = "blk_1", type = BlockType.BODY, spans = listOf(TextSpan("a."))))
+
+        // Type space after "a." -> converts to indented ALPHA_LIST ("  a. ")
+        val converted = DocumentEditor.applyDocumentEdit(
+            blocks = initial,
+            newText = "a. ",
+            selectionStart = 3,
+            selectionEnd = 3,
+            blockIdGenerator = { "blk_${nextId++}" }
+        )
+        assertEquals(BlockType.ALPHA_LIST, converted.blocks.first().type)
+        assertEquals("  a. ", DocumentEditor.plainText(converted.blocks))
+        assertEquals(5, converted.selectionStart)
+
+        // Type "Apel" and press Enter -> auto-letters "  b. "
+        val typed = DocumentEditor.applyDocumentEdit(
+            blocks = converted.blocks,
+            newText = "  a. Apel",
+            selectionStart = 9,
+            selectionEnd = 9,
+            blockIdGenerator = { "blk_${nextId++}" }
+        )
+        val secondItem = DocumentEditor.applyDocumentEdit(
+            blocks = typed.blocks,
+            newText = "  a. Apel\n",
+            selectionStart = 10,
+            selectionEnd = 10,
+            blockIdGenerator = { "blk_${nextId++}" }
+        )
+        assertEquals(2, secondItem.blocks.size)
+        assertEquals(BlockType.ALPHA_LIST, secondItem.blocks[1].type)
+        assertEquals("  a. Apel\n  b. ", DocumentEditor.plainText(secondItem.blocks))
+        assertEquals(15, secondItem.selectionStart)
+
+        // Tapping active ALPHA_LIST button in toolbar toggles that line back to BODY
+        val toggledOff = DocumentEditor.toggleOrSetBlockTypeWithSelection(
+            blocks = secondItem.blocks,
+            selectionStart = 15,
+            selectionEnd = 15,
+            targetType = BlockType.ALPHA_LIST
+        )
+        assertEquals(BlockType.BODY, toggledOff.blocks[1].type)
+        assertEquals("  a. Apel\n", DocumentEditor.plainText(toggledOff.blocks))
+    }
+
+    @Test
     fun toggleStyleAcrossMultipleLines_stylesBothBlocksCleanly() {
         val blocks = listOf(
             Block(id = "blk_1", type = BlockType.H2, spans = listOf(TextSpan("Hello"))),

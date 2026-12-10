@@ -48,6 +48,15 @@ object DocumentEditor {
                 }
                 "$NUMBERED_INDENT$num. "
             }
+            BlockType.ALPHA_LIST -> {
+                var num = 1
+                var cursor = index - 1
+                while (cursor >= 0 && blocks[cursor].type == BlockType.ALPHA_LIST) {
+                    num++
+                    cursor--
+                }
+                "$NUMBERED_INDENT${Note.toAlphaLabel(num)}. "
+            }
             else -> ""
         }
     }
@@ -97,6 +106,22 @@ object DocumentEditor {
      * for every block touched by `[selectionStart, selectionEnd]` and adjusts the cursor
      * if list prefixes were added or removed.
      */
+    fun toggleOrSetBlockTypeWithSelection(
+        blocks: List<Block>,
+        selectionStart: Int,
+        selectionEnd: Int,
+        targetType: BlockType
+    ): DocumentEditResult {
+        val safeBlocks = ensureNonEmpty(blocks)
+        val currentType = activeBlockTypeAt(safeBlocks, selectionStart, selectionEnd)
+        val resolvedType = if (targetType.isList && currentType == targetType) {
+            BlockType.BODY
+        } else {
+            targetType
+        }
+        return changeBlockTypeWithSelection(safeBlocks, selectionStart, selectionEnd, resolvedType)
+    }
+
     fun changeBlockTypeWithSelection(
         blocks: List<Block>,
         selectionStart: Int,
@@ -222,7 +247,7 @@ object DocumentEditor {
         if (inserted == "\n" && deletedCount == 0) {
             val currentBlockIndex = blockIndexAt(safeBlocks, prefixLen)
             val currentBlock = safeBlocks[currentBlockIndex]
-            if (currentBlock.type == BlockType.BULLET_LIST || currentBlock.type == BlockType.NUMBERED_LIST) {
+            if (currentBlock.type.isList) {
                 val contentText = SpanStyleEditor.plainText(currentBlock.spans)
                 if (contentText.isEmpty()) {
                     // Empty list item + Enter -> exit list cleanly back to BODY on the same line
@@ -345,6 +370,28 @@ object DocumentEditor {
                     val converted = diffedBlocks.mapIndexed { idx, block ->
                         if (idx == activeIdx) {
                             block.copy(type = BlockType.NUMBERED_LIST, spans = strippedSpans)
+                        } else {
+                            block
+                        }
+                    }
+                    val newPrefixLen = prefixForBlock(converted, activeIdx).length
+                    val adjustedCursor = lineStart + newPrefixLen + (localCursor - 3)
+                    return DocumentEditResult(
+                        blocks = converted,
+                        selectionStart = adjustedCursor,
+                        selectionEnd = adjustedCursor,
+                        didAdjustSelection = true
+                    )
+                }
+
+                if (blockPlain.startsWith("a. ") && localCursor >= 3) {
+                    val strippedSpans = SpanStyleEditor.applyTextDiff(
+                        spans = activeBlock.spans,
+                        newText = blockPlain.removeRange(0, 3)
+                    )
+                    val converted = diffedBlocks.mapIndexed { idx, block ->
+                        if (idx == activeIdx) {
+                            block.copy(type = BlockType.ALPHA_LIST, spans = strippedSpans)
                         } else {
                             block
                         }

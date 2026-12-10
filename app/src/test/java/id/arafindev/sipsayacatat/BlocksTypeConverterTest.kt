@@ -41,6 +41,11 @@ class BlocksTypeConverterTest {
                 id = "blk_4",
                 type = BlockType.NUMBERED_LIST,
                 spans = listOf(TextSpan("Daging sapi 5kg"))
+            ),
+            Block(
+                id = "blk_5",
+                type = BlockType.ALPHA_LIST,
+                spans = listOf(TextSpan("Bumbu dapur"))
             )
         )
 
@@ -48,6 +53,7 @@ class BlocksTypeConverterTest {
         assertTrue(json.contains("\"type\":\"h1\""))
         assertTrue(json.contains("\"type\":\"bullet_list\""))
         assertTrue(json.contains("\"type\":\"numbered_list\""))
+        assertTrue(json.contains("\"type\":\"alpha_list\""))
         assertTrue(json.contains("\"styles\":[\"bold\",\"underline\"]"))
 
         val restored = converter.toBlocks(json)

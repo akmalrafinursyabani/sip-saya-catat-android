@@ -138,11 +138,11 @@ class NoteEditorViewModel(
 
     fun onChangeBlockType(newType: BlockType) {
         _uiState.update { state ->
-            val result = DocumentEditor.changeBlockTypeWithSelection(
+            val result = DocumentEditor.toggleOrSetBlockTypeWithSelection(
                 blocks = state.blocks,
                 selectionStart = state.selectionStart,
                 selectionEnd = state.selectionEnd,
-                newType = newType
+                targetType = newType
             )
             state.copy(
                 blocks = result.blocks,

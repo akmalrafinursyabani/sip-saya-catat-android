@@ -295,15 +295,11 @@ private fun UnifiedDocumentCanvas(
         selection = clampedSelection
     )
 
-    val canvasBaseStyle = if (annotated.text.isEmpty()) {
-        BlockSpanMapper.toTextStyle(activeBlockType, typography).copy(
-            color = MaterialTheme.colorScheme.onBackground
-        )
-    } else {
-        typography.bodyLarge.copy(
-            color = MaterialTheme.colorScheme.onBackground
-        )
-    }
+    // Always bind BasicTextField's textStyle to the active block type so toggling H1 <-> Body
+    // immediately resizes the caret height even on empty lines.
+    val canvasBaseStyle = BlockSpanMapper.toTextStyle(activeBlockType, typography).copy(
+        color = MaterialTheme.colorScheme.onBackground
+    )
 
     BasicTextField(
         value = fieldValue,

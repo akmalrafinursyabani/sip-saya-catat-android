@@ -1,6 +1,7 @@
 package id.arafindev.sipsayacatat.ui.editor
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -38,8 +40,8 @@ import id.arafindev.sipsayacatat.ui.theme.SipSayaCatatTheme
 
 /**
  * Sticky bottom rich-text formatting toolbar pinned above the software keyboard (`imePadding`).
- * All 7 controls distribute cleanly across compact phone widths (360dp+) with 48dp height,
- * Soft Green active fill + border, and localized A11y semantics.
+ * Groups Headings/Body, Inline styles (B/I/U), and Lists (`•`, `1.`, `a.`) in a smooth scrollable
+ * bar where every control meets 48dp touch height and localized A11y semantics.
  */
 @Composable
 fun FormattingToolbar(
@@ -62,75 +64,94 @@ fun FormattingToolbar(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 FormatChipButton(
                     label = stringResource(R.string.format_heading_1),
                     description = stringResource(R.string.cd_format_heading_1),
                     isSelected = activeBlockType == BlockType.H1,
-                    onClick = { onSelectBlockType(BlockType.H1) },
-                    modifier = Modifier.weight(1f)
+                    onClick = { onSelectBlockType(BlockType.H1) }
                 )
                 FormatChipButton(
                     label = stringResource(R.string.format_heading_2),
                     description = stringResource(R.string.cd_format_heading_2),
                     isSelected = activeBlockType == BlockType.H2,
-                    onClick = { onSelectBlockType(BlockType.H2) },
-                    modifier = Modifier.weight(1f)
+                    onClick = { onSelectBlockType(BlockType.H2) }
                 )
                 FormatChipButton(
                     label = stringResource(R.string.format_heading_3),
                     description = stringResource(R.string.cd_format_heading_3),
                     isSelected = activeBlockType == BlockType.H3,
-                    onClick = { onSelectBlockType(BlockType.H3) },
-                    modifier = Modifier.weight(1f)
+                    onClick = { onSelectBlockType(BlockType.H3) }
                 )
                 FormatChipButton(
                     label = stringResource(R.string.format_body),
                     description = stringResource(R.string.cd_format_body),
-                    isSelected = activeBlockType == BlockType.BODY ||
-                        activeBlockType == BlockType.BULLET_LIST ||
-                        activeBlockType == BlockType.NUMBERED_LIST,
-                    onClick = { onSelectBlockType(BlockType.BODY) },
-                    modifier = Modifier.weight(1.35f)
+                    isSelected = activeBlockType == BlockType.BODY,
+                    onClick = { onSelectBlockType(BlockType.BODY) }
                 )
 
-                VerticalDivider(
-                    modifier = Modifier
-                        .height(26.dp)
-                        .padding(horizontal = 1.dp),
-                    color = MaterialTheme.colorScheme.outlineVariant
-                )
+                ToolbarDivider()
 
                 FormatChipButton(
                     label = stringResource(R.string.format_bold),
                     description = stringResource(R.string.cd_format_bold),
                     isSelected = InlineStyle.BOLD in activeInlineStyles,
                     fontWeight = FontWeight.Bold,
-                    onClick = { onToggleInlineStyle(InlineStyle.BOLD) },
-                    modifier = Modifier.weight(1f)
+                    onClick = { onToggleInlineStyle(InlineStyle.BOLD) }
                 )
                 FormatChipButton(
                     label = stringResource(R.string.format_italic),
                     description = stringResource(R.string.cd_format_italic),
                     isSelected = InlineStyle.ITALIC in activeInlineStyles,
                     fontStyle = FontStyle.Italic,
-                    onClick = { onToggleInlineStyle(InlineStyle.ITALIC) },
-                    modifier = Modifier.weight(1f)
+                    onClick = { onToggleInlineStyle(InlineStyle.ITALIC) }
                 )
                 FormatChipButton(
                     label = stringResource(R.string.format_underline),
                     description = stringResource(R.string.cd_format_underline),
                     isSelected = InlineStyle.UNDERLINE in activeInlineStyles,
                     textDecoration = TextDecoration.Underline,
-                    onClick = { onToggleInlineStyle(InlineStyle.UNDERLINE) },
-                    modifier = Modifier.weight(1f)
+                    onClick = { onToggleInlineStyle(InlineStyle.UNDERLINE) }
+                )
+
+                ToolbarDivider()
+
+                FormatChipButton(
+                    label = stringResource(R.string.format_bullet_list),
+                    description = stringResource(R.string.cd_format_bullet_list),
+                    isSelected = activeBlockType == BlockType.BULLET_LIST,
+                    fontWeight = FontWeight.Bold,
+                    onClick = { onSelectBlockType(BlockType.BULLET_LIST) }
+                )
+                FormatChipButton(
+                    label = stringResource(R.string.format_numbered_list),
+                    description = stringResource(R.string.cd_format_numbered_list),
+                    isSelected = activeBlockType == BlockType.NUMBERED_LIST,
+                    onClick = { onSelectBlockType(BlockType.NUMBERED_LIST) }
+                )
+                FormatChipButton(
+                    label = stringResource(R.string.format_alpha_list),
+                    description = stringResource(R.string.cd_format_alpha_list),
+                    isSelected = activeBlockType == BlockType.ALPHA_LIST,
+                    onClick = { onSelectBlockType(BlockType.ALPHA_LIST) }
                 )
             }
         }
     }
+}
+
+@Composable
+private fun ToolbarDivider() {
+    VerticalDivider(
+        modifier = Modifier
+            .height(26.dp)
+            .padding(horizontal = 2.dp),
+        color = MaterialTheme.colorScheme.outlineVariant
+    )
 }
 
 @Composable
@@ -167,7 +188,7 @@ private fun FormatChipButton(
         shape = RoundedCornerShape(10.dp),
         border = borderStroke,
         modifier = modifier
-            .defaultMinSize(minHeight = 48.dp)
+            .defaultMinSize(minWidth = 44.dp, minHeight = 48.dp)
             .semantics {
                 role = Role.Button
                 selected = isSelected
@@ -176,7 +197,7 @@ private fun FormatChipButton(
     ) {
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier.padding(horizontal = 4.dp, vertical = 10.dp)
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp)
         ) {
             Text(
                 text = label,
@@ -191,12 +212,12 @@ private fun FormatChipButton(
     }
 }
 
-@Preview(showBackground = true, widthDp = 360, name = "Formatting Toolbar — Light (360dp)")
+@Preview(showBackground = true, widthDp = 420, name = "Formatting Toolbar — Light")
 @Composable
 private fun FormattingToolbarLightPreview() {
     SipSayaCatatTheme(darkTheme = false) {
         FormattingToolbar(
-            activeBlockType = BlockType.H1,
+            activeBlockType = BlockType.ALPHA_LIST,
             activeInlineStyles = setOf(InlineStyle.BOLD, InlineStyle.UNDERLINE),
             onSelectBlockType = {},
             onToggleInlineStyle = {}
@@ -204,12 +225,12 @@ private fun FormattingToolbarLightPreview() {
     }
 }
 
-@Preview(showBackground = true, widthDp = 360, name = "Formatting Toolbar — Dark (360dp)")
+@Preview(showBackground = true, widthDp = 420, name = "Formatting Toolbar — Dark")
 @Composable
 private fun FormattingToolbarDarkPreview() {
     SipSayaCatatTheme(darkTheme = true) {
         FormattingToolbar(
-            activeBlockType = BlockType.BODY,
+            activeBlockType = BlockType.NUMBERED_LIST,
             activeInlineStyles = setOf(InlineStyle.ITALIC),
             onSelectBlockType = {},
             onToggleInlineStyle = {}
