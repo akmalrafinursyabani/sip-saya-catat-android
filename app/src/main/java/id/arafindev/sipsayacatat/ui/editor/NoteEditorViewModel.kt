@@ -86,6 +86,9 @@ class NoteEditorViewModel(
 
     fun onDocumentSelectionChange(start: Int, end: Int) {
         _uiState.update { state ->
+            if (state.selectionStart == start && state.selectionEnd == end) {
+                return@update state
+            }
             val activeStyles = DocumentEditor.activeStylesAt(state.blocks, start, end)
             state.copy(
                 selectionStart = start,
@@ -178,6 +181,7 @@ class NoteEditorViewModel(
                 )
                 state.copy(
                     blocks = updatedBlocks,
+                    selectionVersion = state.selectionVersion + 1,
                     activeTypingStyles = refreshedStyles,
                     saveStatus = EditorSaveStatus.SAVING
                 )

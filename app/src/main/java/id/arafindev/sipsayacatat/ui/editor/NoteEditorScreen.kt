@@ -53,9 +53,14 @@ import id.arafindev.sipsayacatat.ui.theme.SipSayaCatatTheme
 fun NoteEditorScreen(viewModel: NoteEditorViewModel, onNavigateBack: () -> Unit, modifier: Modifier = Modifier) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    val handleBack: () -> Unit = {
-        viewModel.flushSaveNow()
-        onNavigateBack()
+    val handleBack: () -> Unit = remember(viewModel, onNavigateBack) {
+        {
+            viewModel.flushSaveNow()
+            onNavigateBack()
+        }
+    }
+    val handleDelete: () -> Unit = remember(viewModel, onNavigateBack) {
+        { viewModel.onDeleteCurrentNote(onDeleted = onNavigateBack) }
     }
 
     BackHandler(onBack = handleBack)
@@ -63,7 +68,7 @@ fun NoteEditorScreen(viewModel: NoteEditorViewModel, onNavigateBack: () -> Unit,
     NoteEditorContent(
         uiState = uiState,
         onNavigateBack = handleBack,
-        onDeleteNote = { viewModel.onDeleteCurrentNote(onDeleted = onNavigateBack) },
+        onDeleteNote = handleDelete,
         onTitleChange = viewModel::onTitleChange,
         onDocumentTextChange = viewModel::onDocumentTextChange,
         onDocumentSelectionChange = viewModel::onDocumentSelectionChange,
@@ -73,7 +78,6 @@ fun NoteEditorScreen(viewModel: NoteEditorViewModel, onNavigateBack: () -> Unit,
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NoteEditorContent(
     uiState: NoteEditorUiState,
@@ -86,66 +90,21 @@ fun NoteEditorContent(
     onToggleInlineStyle: (InlineStyle) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val saveBadgeText = when (uiState.saveStatus) {
-        EditorSaveStatus.SAVING -> stringResource(R.string.editor_status_saving)
-        EditorSaveStatus.SAVED -> stringResource(R.string.editor_status_saved_local)
-        EditorSaveStatus.IDLE -> null
-    }
+    val showEditorChrome = !uiState.isLoading && !uiState.isMissingOnDevice
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    titleContentColor = MaterialTheme.colorScheme.onBackground
-                ),
-                navigationIcon = {
-                    IconButton(
-                        onClick = onNavigateBack,
-                        modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.cd_navigate_back)
-                        )
-                    }
-                },
-                title = {
-                    if (!uiState.isLoading && !uiState.isMissingOnDevice && saveBadgeText != null) {
-                        Surface(
-                            color = MaterialTheme.colorScheme.secondaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                            shape = RoundedCornerShape(999.dp)
-                        ) {
-                            Text(
-                                text = saveBadgeText,
-                                style = MaterialTheme.typography.labelMedium,
-                                maxLines = 1,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                            )
-                        }
-                    }
-                },
-                actions = {
-                    if (!uiState.isLoading && !uiState.isMissingOnDevice) {
-                        IconButton(
-                            onClick = onDeleteNote,
-                            modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Delete,
-                                contentDescription = stringResource(R.string.cd_delete_current_note),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
+            EditorTopBar(
+                saveStatus = uiState.saveStatus,
+                showEditorActions = showEditorChrome,
+                onNavigateBack = onNavigateBack,
+                onDeleteNote = onDeleteNote
             )
         },
         bottomBar = {
-            if (!uiState.isLoading && !uiState.isMissingOnDevice) {
+            if (showEditorChrome) {
                 FormattingToolbar(
                     activeBlockType = uiState.activeBlockType,
                     activeInlineStyles = uiState.activeTypingStyles,
@@ -226,6 +185,69 @@ fun NoteEditorContent(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun EditorTopBar(
+    saveStatus: EditorSaveStatus,
+    showEditorActions: Boolean,
+    onNavigateBack: () -> Unit,
+    onDeleteNote: () -> Unit
+) {
+    val saveBadgeText = when (saveStatus) {
+        EditorSaveStatus.SAVING -> stringResource(R.string.editor_status_saving)
+        EditorSaveStatus.SAVED -> stringResource(R.string.editor_status_saved_local)
+        EditorSaveStatus.IDLE -> null
+    }
+
+    TopAppBar(
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = MaterialTheme.colorScheme.background,
+            titleContentColor = MaterialTheme.colorScheme.onBackground
+        ),
+        navigationIcon = {
+            IconButton(
+                onClick = onNavigateBack,
+                modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = stringResource(R.string.cd_navigate_back)
+                )
+            }
+        },
+        title = {
+            if (showEditorActions && saveBadgeText != null) {
+                Surface(
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    shape = RoundedCornerShape(999.dp)
+                ) {
+                    Text(
+                        text = saveBadgeText,
+                        style = MaterialTheme.typography.labelMedium,
+                        maxLines = 1,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    )
+                }
+            }
+        },
+        actions = {
+            if (showEditorActions) {
+                IconButton(
+                    onClick = onDeleteNote,
+                    modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Delete,
+                        contentDescription = stringResource(R.string.cd_delete_current_note),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+    )
+}
+
 @Composable
 private fun TitleInputField(title: String, onTitleChange: (String) -> Unit) {
     val titleStyle = MaterialTheme.typography.displaySmall.copy(
@@ -285,14 +307,25 @@ private fun UnifiedDocumentCanvas(
             )
         )
     }
+    // Preserve IME composition during normal typing so Samsung Keyboard / Gboard never restarts
+    // mid-word, and clear it only when selectionVersion increments (auto-list/reload/toolbar style).
+    var localComposition by remember(noteId, selectionVersion) {
+        mutableStateOf<TextRange?>(null)
+    }
 
     val clampedSelection = TextRange(
         start = localSelection.start.coerceIn(0, annotated.length),
         end = localSelection.end.coerceIn(0, annotated.length)
     )
+    val clampedComposition = localComposition?.let { comp ->
+        val start = comp.start.coerceIn(0, annotated.length)
+        val end = comp.end.coerceIn(start, annotated.length)
+        if (end > start) TextRange(start, end) else null
+    }
     val fieldValue = TextFieldValue(
         annotatedString = annotated,
-        selection = clampedSelection
+        selection = clampedSelection,
+        composition = clampedComposition
     )
 
     // Always bind BasicTextField's textStyle to the active block type so toggling H1 <-> Body
@@ -305,6 +338,7 @@ private fun UnifiedDocumentCanvas(
         value = fieldValue,
         onValueChange = { updated ->
             localSelection = updated.selection
+            localComposition = updated.composition
             if (updated.text != annotated.text) {
                 onTextChange(updated.text, updated.selection.start, updated.selection.end)
             } else {

@@ -79,26 +79,52 @@ object DocumentEditor {
     }
 
     fun activeStylesAt(blocks: List<Block>, selectionStart: Int, selectionEnd: Int): Set<InlineStyle> {
-        val units = toDocUnits(ensureNonEmpty(blocks))
-        if (units.isEmpty()) return emptySet()
+        val safeBlocks = ensureNonEmpty(blocks)
+        val start = minOf(selectionStart, selectionEnd).coerceAtLeast(0)
+        val end = maxOf(selectionStart, selectionEnd).coerceAtLeast(0)
 
-        val start = minOf(selectionStart, selectionEnd).coerceIn(0, units.size)
-        val end = maxOf(selectionStart, selectionEnd).coerceIn(0, units.size)
-
+        // Fast zero-allocation path for cursor-only checks (most frequent event while typing/tapping)
         if (start == end) {
-            if (start == 0) {
-                return if (units[0].isStructural) emptySet() else units[0].styles
-            }
-            val before = units[start - 1]
-            return if (before.isStructural) emptySet() else before.styles
+            return stylesAtCursorOffset(safeBlocks, start)
         }
 
-        val selectedTextChars = units.subList(start, end).filterNot { it.isStructural }
+        val units = toDocUnits(safeBlocks)
+        if (units.isEmpty()) return emptySet()
+
+        val clampedStart = start.coerceIn(0, units.size)
+        val clampedEnd = end.coerceIn(0, units.size)
+        val selectedTextChars = units.subList(clampedStart, clampedEnd).filterNot { it.isStructural }
         if (selectedTextChars.isEmpty()) return emptySet()
 
         return canonicalOrder
             .filter { style -> selectedTextChars.all { style in it.styles } }
             .toSet()
+    }
+
+    private fun stylesAtCursorOffset(blocks: List<Block>, offset: Int): Set<InlineStyle> {
+        var lineStart = 0
+        blocks.forEachIndexed { index, block ->
+            val prefixLen = prefixForBlock(blocks, index).length
+            val contentStart = lineStart + prefixLen
+            var contentCursor = contentStart
+            val contentLen = SpanStyleEditor.plainText(block.spans).length
+            val lineEnd = contentStart + contentLen
+
+            if (offset <= lineEnd) {
+                if (contentLen == 0 || offset < contentStart) return emptySet()
+                val probe = if (offset > contentStart) offset - 1 else contentStart
+                block.spans.forEach { span ->
+                    val spanEnd = contentCursor + span.text.length
+                    if (span.text.isNotEmpty() && probe in contentCursor until spanEnd) {
+                        return span.styles.toSet()
+                    }
+                    contentCursor = spanEnd
+                }
+                return emptySet()
+            }
+            lineStart = lineEnd + 1
+        }
+        return emptySet()
     }
 
     /**
@@ -509,20 +535,28 @@ object DocumentEditor {
         val blocks = ArrayList<Block>()
         var currentBlockId = firstBlockId
         var currentBlockType = firstBlockType
-        val currentChars = ArrayList<DocUnit>()
+        val currentSpans = ArrayList<TextSpan>()
+        var runStyles: Set<InlineStyle>? = null
+        val runBuffer = StringBuilder()
+
+        fun flushRun() {
+            if (runBuffer.isNotEmpty()) {
+                val ordered = canonicalOrder.filter { it in (runStyles ?: emptySet()) }
+                currentSpans.add(TextSpan(text = runBuffer.toString(), styles = ordered))
+                runBuffer.clear()
+            }
+            runStyles = null
+        }
 
         fun flushBlock() {
-            val rawSpans = currentChars
-                .filterNot { it.isPrefix }
-                .map { unit -> TextSpan(text = unit.char.toString(), styles = unit.styles.toList()) }
-            blocks.add(
-                Block(
-                    id = currentBlockId,
-                    type = currentBlockType,
-                    spans = SpanStyleEditor.normalize(rawSpans)
-                )
-            )
-            currentChars.clear()
+            flushRun()
+            val spans = if (currentSpans.isEmpty()) {
+                listOf(TextSpan(text = "", styles = emptyList()))
+            } else {
+                currentSpans.toList()
+            }
+            blocks.add(Block(id = currentBlockId, type = currentBlockType, spans = spans))
+            currentSpans.clear()
         }
 
         units.forEach { unit ->
@@ -530,8 +564,17 @@ object DocumentEditor {
                 flushBlock()
                 currentBlockId = unit.nextBlockId ?: "blk_${blocks.size + 1}"
                 currentBlockType = unit.nextBlockType ?: BlockType.BODY
-            } else {
-                currentChars.add(unit)
+            } else if (!unit.isPrefix) {
+                if (runStyles == null) {
+                    runStyles = unit.styles
+                    runBuffer.append(unit.char)
+                } else if (unit.styles == runStyles) {
+                    runBuffer.append(unit.char)
+                } else {
+                    flushRun()
+                    runStyles = unit.styles
+                    runBuffer.append(unit.char)
+                }
             }
         }
         flushBlock()
