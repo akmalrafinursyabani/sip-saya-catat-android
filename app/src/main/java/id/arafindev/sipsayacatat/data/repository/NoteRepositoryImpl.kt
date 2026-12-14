@@ -8,6 +8,7 @@ import id.arafindev.sipsayacatat.domain.model.Note
 import id.arafindev.sipsayacatat.domain.model.SyncStatus
 import id.arafindev.sipsayacatat.domain.repository.NoteRepository
 import java.time.Instant
+import java.time.temporal.ChronoUnit
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -15,7 +16,8 @@ import kotlinx.coroutines.flow.map
 class NoteRepositoryImpl(
     private val noteDao: NoteDao,
     private val isSignedIn: () -> Boolean = { false },
-    private val nowProvider: () -> String = { Instant.now().toString() },
+    private val onLocalChange: () -> Unit = {},
+    private val nowProvider: () -> String = { Instant.now().truncatedTo(ChronoUnit.MILLIS).toString() },
     private val idProvider: () -> String = { UUID.randomUUID().toString() }
 ) : NoteRepository {
 
@@ -43,6 +45,7 @@ class NoteRepositoryImpl(
             syncStatus = nextDirtySyncStatus()
         )
         noteDao.upsertNote(note.toEntity())
+        onLocalChange()
         return note
     }
 
@@ -53,6 +56,7 @@ class NoteRepositoryImpl(
             syncStatus = nextDirtySyncStatus()
         )
         noteDao.upsertNote(updated.toEntity())
+        onLocalChange()
     }
 
     override suspend fun softDeleteNote(id: String) {
@@ -61,6 +65,7 @@ class NoteRepositoryImpl(
             deletedAt = nowProvider(),
             syncStatus = nextDirtySyncStatus()
         )
+        onLocalChange()
     }
 
     private fun nextDirtySyncStatus(): SyncStatus = if (isSignedIn()) SyncStatus.PENDING_SYNC else SyncStatus.LOCAL_ONLY

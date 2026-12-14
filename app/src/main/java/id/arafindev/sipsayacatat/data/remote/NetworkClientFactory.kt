@@ -43,7 +43,7 @@ object NetworkClientFactory {
         return Retrofit.Builder()
             .baseUrl(normalizedBaseUrl)
             .client(okHttpBuilder.build())
-            .addConverterFactory(MoshiConverterFactory.create(moshi))
+            .addConverterFactory(MoshiConverterFactory.create(moshi).withNullSerialization())
             .build()
             .create(SipSayaCatatApi::class.java)
     }

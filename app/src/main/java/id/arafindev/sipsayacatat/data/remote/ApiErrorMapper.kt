@@ -16,6 +16,7 @@ enum class ApiRequestContext {
     LOGIN,
     REGISTER,
     SESSION_CHECK,
+    SYNC,
     GENERAL
 }
 
@@ -67,10 +68,12 @@ class ApiErrorMapper(moshi: Moshi = MoshiProvider.moshi, private val logger: App
 
         logger.w(
             LogTags.NETWORK,
-            "HTTP $code in $context (serverCode=$serverCode, fields=${fieldErrors.keys}, action=${action?.apiValue})"
+            "HTTP $code in $context (serverCode=$serverCode, details=$fieldErrors, action=${action?.apiValue})"
         )
 
         val kind = when {
+            (code == 400 || serverCode == "VALIDATION_ERROR") && context == ApiRequestContext.SYNC ->
+                ApiErrorKind.SYNC_VALIDATION
             code == 400 || serverCode == "VALIDATION_ERROR" -> ApiErrorKind.VALIDATION
             code == 401 && context == ApiRequestContext.LOGIN -> ApiErrorKind.INVALID_CREDENTIALS
             code == 401 || serverCode == "UNAUTHORIZED" -> ApiErrorKind.SESSION_EXPIRED
@@ -87,7 +90,9 @@ class ApiErrorMapper(moshi: Moshi = MoshiProvider.moshi, private val logger: App
             kind == ApiErrorKind.SESSION_EXPIRED || kind == ApiErrorKind.EMAIL_ALREADY_EXISTS ->
                 RecoveryActionType.SIGN_IN
             kind == ApiErrorKind.NOT_FOUND -> RecoveryActionType.SYNC_ACCOUNT
-            kind == ApiErrorKind.SERVER_ERROR || kind == ApiErrorKind.UNKNOWN -> RecoveryActionType.RETRY
+            kind == ApiErrorKind.SYNC_VALIDATION ||
+                kind == ApiErrorKind.SERVER_ERROR ||
+                kind == ApiErrorKind.UNKNOWN -> RecoveryActionType.RETRY
             else -> null
         }
 

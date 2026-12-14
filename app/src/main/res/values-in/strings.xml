@@ -39,8 +39,16 @@
 
     <!-- Warm Notion-Style Status, Empty & Error Messages -->
     <string name="status_guest_mode">Mode lokal — langsung tersimpan aman di perangkat ini.</string>
+    <string name="status_guest_mode_cta">Masuk untuk sinkron</string>
+    <string name="home_welcome_user">Selamat datang, %1$s!</string>
     <string name="status_offline_saved">Tersimpan di perangkat ini — akan disinkronkan saat kamu online lagi.</string>
+    <string name="status_sync_in_progress">Menyinkronkan catatanmu…</string>
     <string name="status_sync_success">Semua sudah rapi! Catatanmu tersinkronisasi di semua perangkat.</string>
+    <string name="status_sync_initial_upload">Selamat datang! Catatan lokalmu sudah dicadangkan dan tersinkron antar perangkat.</string>
+    <string name="action_sync_now">Sinkronkan sekarang</string>
+    <string name="cd_sync_notes">Sinkronkan catatan di akun ini</string>
+    <string name="settings_sync_last_synced">Terakhir sinkron: %1$s</string>
+    <string name="settings_sync_not_synced_yet">Siap untuk sinkronisasi pertama.</string>
 
     <string name="empty_notes_title">Halaman baru siap diisi</string>
     <string name="empty_notes_body">Mulai tulis catatan rapat pertamamu di sini — tanpa perlu buat akun dulu.</string>
@@ -66,6 +74,9 @@
     <string name="editor_heading_placeholder">Judul bagian…</string>
     <string name="editor_status_saving">Menyimpan…</string>
     <string name="editor_status_saved_local">Tersimpan di perangkat</string>
+    <string name="editor_status_synced">Tersinkron</string>
+    <string name="editor_status_pending">Menunggu sinkronisasi</string>
+    <string name="cd_sync_current_note">Sinkronkan catatan ke %1$s</string>
     <string name="editor_add_block">Tambah paragraf</string>
     <string name="cd_navigate_back">Kembali ke catatan</string>
     <string name="cd_delete_current_note">Hapus catatan ini</string>
@@ -95,7 +106,16 @@
     <string name="settings_sync_checking">Memeriksa koneksi akunmu…</string>
     <string name="settings_sync_verified_message">Aman! Akunmu terhubung dan siap disinkronkan.</string>
     <string name="settings_sync_sign_out">Keluar</string>
-    <string name="settings_sync_signed_out_message">Kamu kembali ke mode lokal. Semua catatan di perangkat ini tetap aman.</string>
+    <string name="settings_sync_signed_out_message">Kamu sudah keluar. Catatan yang sudah sinkron tetap aman tersimpan di akunmu dan akan muncul lagi saat kamu masuk kembali.</string>
+    <string name="sign_out_confirm_title">Keluar dari akunmu?</string>
+    <string name="sign_out_confirm_body">Catatan yang sudah tersinkron tetap aman di akunmu dan akan muncul lagi saat kamu masuk kembali.</string>
+    <string name="sign_out_unsynced_title">Ada catatan belum tersinkron</string>
+    <string name="sign_out_unsynced_body">Ada %1$d catatan yang belum tersinkron ke akunmu. Sinkronkan dulu biar catatan tetap terhubung ke akun ini, atau tetap keluar agar catatan tetap tersimpan di perangkat ini saja.</string>
+    <string name="snackbar_signed_in">Berhasil masuk sebagai %1$s!</string>
+    <string name="snackbar_signed_out">Kamu sudah berhasil keluar.</string>
+    <string name="action_sync_and_sign_out">Sinkronkan &amp; keluar</string>
+    <string name="action_sign_out_anyway">Tetap keluar</string>
+    <string name="action_cancel">Batal</string>
 
     <!-- Sign In / Create Account Screen -->
     <string name="auth_title_sign_in">Masuk untuk sinkronisasi</string>
@@ -134,6 +154,8 @@
     <string name="api_error_session_expired_body">Sesimu sedang istirahat sebentar. Masuk lagi ya biar catatanmu tetap sinkron antar perangkat.</string>
     <string name="api_error_validation_title">Ada detail yang perlu dicek</string>
     <string name="api_error_validation_body">Pastikan format email sudah benar dan kata sandi minimal 8 karakter, lalu coba lagi ya.</string>
+    <string name="api_error_sync_validation_title">Sinkronisasi belum selesai</string>
+    <string name="api_error_sync_validation_body">Salah satu catatanmu belum bisa disinkronkan saat ini. Catatan di perangkat ini tetap aman — ketuk Coba lagi sebentar lagi ya.</string>
     <string name="api_error_server_title">Ada sedikit kendala di sisi kami</string>
     <string name="api_error_server_body">Tunggu sebentar lalu ketuk Coba lagi ya. Catatan di perangkat ini tetap aman dan tidak berubah.</string>
     <string name="action_sign_in_instead">Masuk saja</string>

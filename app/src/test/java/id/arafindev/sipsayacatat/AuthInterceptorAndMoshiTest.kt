@@ -13,6 +13,7 @@ import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -94,6 +95,9 @@ class AuthInterceptorAndMoshiTest {
         assertEquals("signed.jwt.token", authRes.token)
         assertEquals("11111111-2222-4333-8444-555555555555", authRes.user.id)
 
+        val loginWire = server.takeRequest()
+        assertEquals("/api/v1/auth/login", loginWire.path)
+
         server.enqueue(
             MockResponse()
                 .setResponseCode(200)
@@ -145,6 +149,10 @@ class AuthInterceptorAndMoshiTest {
                 )
             )
         )
+
+        val syncWireBody = server.takeRequest().body.readUtf8()
+        assertTrue(syncWireBody.contains("\"lastSyncedAt\":null"))
+        assertTrue(syncWireBody.contains("\"deletedAt\":null"))
 
         assertEquals("2026-12-14T01:00:00.000Z", syncRes.serverTime)
         assertEquals(listOf("note-1"), syncRes.appliedIds)

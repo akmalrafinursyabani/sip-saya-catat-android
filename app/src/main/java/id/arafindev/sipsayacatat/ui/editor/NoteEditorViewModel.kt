@@ -7,6 +7,7 @@ import id.arafindev.sipsayacatat.data.repository.NoteRepositoryImpl
 import id.arafindev.sipsayacatat.domain.model.BlockType
 import id.arafindev.sipsayacatat.domain.model.InlineStyle
 import id.arafindev.sipsayacatat.domain.model.Note
+import id.arafindev.sipsayacatat.domain.model.SyncStatus
 import id.arafindev.sipsayacatat.domain.repository.NoteRepository
 import id.arafindev.sipsayacatat.domain.richtext.DocumentEditor
 import id.arafindev.sipsayacatat.domain.richtext.SpanStyleEditor
@@ -71,7 +72,8 @@ class NoteEditorViewModel(
                             initialCursor,
                             initialCursor
                         ),
-                        saveStatus = EditorSaveStatus.SAVED
+                        saveStatus = EditorSaveStatus.SAVED,
+                        syncStatus = note.syncStatus
                     )
                 }
             }
@@ -216,6 +218,21 @@ class NoteEditorViewModel(
         }
     }
 
+    fun flushAndSyncNow(syncAction: suspend () -> Unit) {
+        autoSaveJob?.cancel()
+        viewModelScope.launch {
+            if (hasUnsavedChanges) {
+                persistCurrentState()
+            }
+            syncAction()
+            val refreshed = noteRepository.getNoteById(noteId)
+            if (refreshed != null) {
+                loadedNote = refreshed
+                _uiState.update { it.copy(syncStatus = refreshed.syncStatus) }
+            }
+        }
+    }
+
     private fun scheduleAutoSave() {
         hasUnsavedChanges = true
         autoSaveJob?.cancel()
@@ -235,7 +252,58 @@ class NoteEditorViewModel(
         noteRepository.saveNote(updated)
         loadedNote = updated
         hasUnsavedChanges = false
-        _uiState.update { it.copy(saveStatus = EditorSaveStatus.SAVED) }
+        val nextSyncStatus = if (isGuestMode) SyncStatus.LOCAL_ONLY else SyncStatus.PENDING_SYNC
+        _uiState.update {
+            it.copy(
+                saveStatus = EditorSaveStatus.SAVED,
+                syncStatus = nextSyncStatus
+            )
+        }
+    }
+
+    fun onSyncMissingNote(syncAction: suspend () -> Unit) {
+        if (_uiState.value.isSyncingMissingNote) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSyncingMissingNote = true) }
+            syncAction()
+            val note = noteRepository.getNoteById(noteId)
+            if (note == null) {
+                _uiState.update {
+                    it.copy(
+                        isSyncingMissingNote = false,
+                        hasAttemptedCloudSync = true,
+                        isMissingOnDevice = true
+                    )
+                }
+            } else {
+                loadedNote = note
+                val normalizedBlocks = note.blocks
+                    .ifEmpty { Note.defaultEmptyBlocks() }
+                    .map { it.copy(spans = SpanStyleEditor.normalize(it.spans)) }
+                val initialCursor = DocumentEditor.plainText(normalizedBlocks).length
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        isSyncingMissingNote = false,
+                        hasAttemptedCloudSync = true,
+                        isMissingOnDevice = false,
+                        noteId = note.id,
+                        title = note.title,
+                        blocks = normalizedBlocks,
+                        selectionStart = initialCursor,
+                        selectionEnd = initialCursor,
+                        selectionVersion = it.selectionVersion + 1,
+                        activeTypingStyles = DocumentEditor.activeStylesAt(
+                            normalizedBlocks,
+                            initialCursor,
+                            initialCursor
+                        ),
+                        saveStatus = EditorSaveStatus.SAVED,
+                        syncStatus = note.syncStatus
+                    )
+                }
+            }
+        }
     }
 
     override fun onCleared() {
@@ -243,13 +311,21 @@ class NoteEditorViewModel(
         super.onCleared()
     }
 
-    class Factory(private val noteId: String, private val noteRepository: NoteRepository) : ViewModelProvider.Factory {
+    class Factory(
+        private val noteId: String,
+        private val noteRepository: NoteRepository,
+        private val isGuestMode: Boolean = true
+    ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             require(modelClass.isAssignableFrom(NoteEditorViewModel::class.java)) {
                 "Unknown ViewModel class: ${modelClass.name}"
             }
-            return NoteEditorViewModel(noteId = noteId, noteRepository = noteRepository) as T
+            return NoteEditorViewModel(
+                noteId = noteId,
+                noteRepository = noteRepository,
+                isGuestMode = isGuestMode
+            ) as T
         }
     }
 

@@ -39,8 +39,16 @@
 
     <!-- Warm Notion-Style Status, Empty & Error Messages -->
     <string name="status_guest_mode">Local-first mode — saved right on this device.</string>
+    <string name="status_guest_mode_cta">Sign in to sync</string>
+    <string name="home_welcome_user">Welcome, %1$s!</string>
     <string name="status_offline_saved">Saved on this device — we\'ll sync it once you\'re back online.</string>
+    <string name="status_sync_in_progress">Syncing your notes…</string>
     <string name="status_sync_success">All caught up! Your notes are synced across devices.</string>
+    <string name="status_sync_initial_upload">Welcome! Your local notes are backed up and synced across devices.</string>
+    <string name="action_sync_now">Sync now</string>
+    <string name="cd_sync_notes">Sync notes across this account</string>
+    <string name="settings_sync_last_synced">Last synced: %1$s</string>
+    <string name="settings_sync_not_synced_yet">Ready for your first sync.</string>
 
     <string name="empty_notes_title">A fresh page awaits</string>
     <string name="empty_notes_body">Start writing your first meeting note right here — no account needed.</string>
@@ -66,6 +74,9 @@
     <string name="editor_heading_placeholder">Heading…</string>
     <string name="editor_status_saving">Saving…</string>
     <string name="editor_status_saved_local">Saved on device</string>
+    <string name="editor_status_synced">Synced</string>
+    <string name="editor_status_pending">Waiting to sync</string>
+    <string name="cd_sync_current_note">Sync note to %1$s</string>
     <string name="editor_add_block">Add paragraph</string>
     <string name="cd_navigate_back">Back to notes</string>
     <string name="cd_delete_current_note">Delete this note</string>
@@ -95,7 +106,16 @@
     <string name="settings_sync_checking">Checking your connection…</string>
     <string name="settings_sync_verified_message">All good! Your account is connected and ready to sync.</string>
     <string name="settings_sync_sign_out">Sign out</string>
-    <string name="settings_sync_signed_out_message">You\'re back in local-first mode. All notes on this device are still safe.</string>
+    <string name="settings_sync_signed_out_message">You\'re signed out. Your synced notes stay backed up in your account and will return whenever you sign back in.</string>
+    <string name="sign_out_confirm_title">Sign out of your account?</string>
+    <string name="sign_out_confirm_body">Your synced notes stay safely backed up in your account and will return whenever you sign back in.</string>
+    <string name="sign_out_unsynced_title">Unsynced notes waiting</string>
+    <string name="sign_out_unsynced_body">You have %1$d note(s) not synced to your account yet. Sync first so they stay safely linked to this account, or sign out anyway to leave them on this device only.</string>
+    <string name="snackbar_signed_in">Signed in as %1$s!</string>
+    <string name="snackbar_signed_out">You\'ve signed out safely.</string>
+    <string name="action_sync_and_sign_out">Sync &amp; sign out</string>
+    <string name="action_sign_out_anyway">Sign out anyway</string>
+    <string name="action_cancel">Cancel</string>
 
     <!-- Sign In / Create Account Screen -->
     <string name="auth_title_sign_in">Sign in to sync</string>
@@ -134,6 +154,8 @@
     <string name="api_error_session_expired_body">Your session took a little break. Sign in again to keep your notes synced across devices.</string>
     <string name="api_error_validation_title">A few details need a quick look</string>
     <string name="api_error_validation_body">Please check your email format and password (at least 8 characters), then try again.</string>
+    <string name="api_error_sync_validation_title">Couldn\'t finish syncing</string>
+    <string name="api_error_sync_validation_body">One of your notes couldn\'t be synced right now. Your notes on this device are safe — tap Try again in a moment.</string>
     <string name="api_error_server_title">Something hiccuped on our side</string>
     <string name="api_error_server_body">Please wait a moment and tap Try again. Your notes on this device are completely untouched.</string>
     <string name="action_sign_in_instead">Sign in instead</string>

@@ -28,6 +28,8 @@ fun ApiFailure.toLocalizedCopy(): LocalizedApiErrorCopy {
         ApiErrorKind.SESSION_EXPIRED ->
             R.string.api_error_session_expired_title to R.string.api_error_session_expired_body
         ApiErrorKind.VALIDATION -> R.string.api_error_validation_title to R.string.api_error_validation_body
+        ApiErrorKind.SYNC_VALIDATION ->
+            R.string.api_error_sync_validation_title to R.string.api_error_sync_validation_body
         ApiErrorKind.SERVER_ERROR, ApiErrorKind.UNKNOWN ->
             R.string.api_error_server_title to R.string.api_error_server_body
     }
