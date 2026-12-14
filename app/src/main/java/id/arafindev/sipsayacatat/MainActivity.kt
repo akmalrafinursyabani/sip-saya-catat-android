@@ -16,10 +16,13 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -46,6 +49,7 @@ import id.arafindev.sipsayacatat.data.repository.AuthRepositoryImpl
 import id.arafindev.sipsayacatat.data.repository.NoteRepositoryImpl
 import id.arafindev.sipsayacatat.data.repository.NoteSyncRepositoryImpl
 import id.arafindev.sipsayacatat.domain.model.ThemeMode
+import id.arafindev.sipsayacatat.ui.auth.AccountStatusMessage
 import id.arafindev.sipsayacatat.ui.auth.AuthViewModel
 import id.arafindev.sipsayacatat.ui.auth.SignInScreen
 import id.arafindev.sipsayacatat.ui.editor.NoteEditorScreen
@@ -133,6 +137,26 @@ class MainActivity : AppCompatActivity() {
             val authSession by authViewModel.session.collectAsStateWithLifecycle()
             val authUiState by authViewModel.uiState.collectAsStateWithLifecycle()
             val syncUiState by syncViewModel.uiState.collectAsStateWithLifecycle()
+            val snackbarHostState = remember { SnackbarHostState() }
+
+            LaunchedEffect(authUiState.statusMessage, authSession?.user?.email) {
+                when (authUiState.statusMessage) {
+                    AccountStatusMessage.SESSION_VERIFIED -> {
+                        val email = authSession?.user?.email ?: return@LaunchedEffect
+                        snackbarHostState.showSnackbar(
+                            getString(R.string.snackbar_signed_in, email)
+                        )
+                        authViewModel.clearFeedback()
+                    }
+                    AccountStatusMessage.SIGNED_OUT -> {
+                        snackbarHostState.showSnackbar(
+                            getString(R.string.snackbar_signed_out)
+                        )
+                        authViewModel.clearFeedback()
+                    }
+                    null -> Unit
+                }
+            }
 
             DisposableEffect(syncViewModel) {
                 onLocalNoteMutatedCallback = { syncViewModel.onLocalNoteMutated() }
@@ -169,6 +193,7 @@ class MainActivity : AppCompatActivity() {
 
                 Scaffold(
                     containerColor = MaterialTheme.colorScheme.background,
+                    snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
                     bottomBar = {
                         if (showBottomBar) {
                             NavigationBar(

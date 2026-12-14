@@ -107,8 +107,12 @@
     <string name="settings_sync_verified_message">All good! Your account is connected and ready to sync.</string>
     <string name="settings_sync_sign_out">Sign out</string>
     <string name="settings_sync_signed_out_message">You\'re signed out. Your synced notes stay backed up in your account and will return whenever you sign back in.</string>
+    <string name="sign_out_confirm_title">Sign out of your account?</string>
+    <string name="sign_out_confirm_body">Your synced notes stay safely backed up in your account and will return whenever you sign back in.</string>
     <string name="sign_out_unsynced_title">Unsynced notes waiting</string>
     <string name="sign_out_unsynced_body">You have %1$d note(s) not synced to your account yet. Sync first so they stay safely linked to this account, or sign out anyway to leave them on this device only.</string>
+    <string name="snackbar_signed_in">Signed in as %1$s!</string>
+    <string name="snackbar_signed_out">You\'ve signed out safely.</string>
     <string name="action_sync_and_sign_out">Sync &amp; sign out</string>
     <string name="action_sign_out_anyway">Sign out anyway</string>
     <string name="action_cancel">Cancel</string>

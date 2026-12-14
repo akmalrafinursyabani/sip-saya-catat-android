@@ -192,19 +192,15 @@ class AuthViewModel(private val authRepository: AuthRepository, private val logg
     fun requestSignOut() {
         viewModelScope.launch {
             val unsyncedCount = authRepository.countUnsyncedNotes()
-            if (unsyncedCount > 0) {
-                logger.d(
-                    LogTags.AUTH,
-                    "Sign-out paused: found $unsyncedCount unsynced note(s), prompting user"
+            logger.d(
+                LogTags.AUTH,
+                "Sign-out confirmation requested (unsyncedNotes=$unsyncedCount)"
+            )
+            _uiState.update {
+                it.copy(
+                    unsyncedSignOutCount = unsyncedCount,
+                    apiError = null
                 )
-                _uiState.update {
-                    it.copy(
-                        unsyncedSignOutCount = unsyncedCount,
-                        apiError = null
-                    )
-                }
-            } else {
-                performSignOut()
             }
         }
     }

@@ -105,11 +105,17 @@ class AuthViewModelTest {
     }
 
     @Test
-    fun `requestSignOut signs out immediately when all notes are already synced`() = runTest {
+    fun `requestSignOut always asks for confirmation even when all notes are already synced`() = runTest {
         val fakeRepo = FakeAuthRepository(unsyncedCount = 0)
         val vm = AuthViewModel(fakeRepo, NoOpAppLogger)
 
         vm.requestSignOut()
+        advanceUntilIdle()
+
+        assertEquals(0, fakeRepo.signOutCalls)
+        assertEquals(0, vm.uiState.value.unsyncedSignOutCount)
+
+        vm.confirmSignOutAnyway()
         advanceUntilIdle()
 
         assertEquals(1, fakeRepo.signOutCalls)

@@ -263,6 +263,10 @@ fun SettingsScreen(
                         OutlinedButton(
                             onClick = onSignOut,
                             enabled = !syncUiState.isSyncing && !isSyncingBeforeSignOut,
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = MaterialTheme.colorScheme.error
+                            ),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
                             shape = RoundedCornerShape(14.dp),
                             modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                         ) {
@@ -278,6 +282,7 @@ fun SettingsScreen(
     }
 
     if (unsyncedSignOutCount != null) {
+        val hasUnsynced = unsyncedSignOutCount > 0
         AlertDialog(
             onDismissRequest = onDismissSignOutWarning,
             properties = DialogProperties(
@@ -286,38 +291,60 @@ fun SettingsScreen(
             ),
             title = {
                 Text(
-                    text = stringResource(R.string.sign_out_unsynced_title),
+                    text = stringResource(
+                        if (hasUnsynced) R.string.sign_out_unsynced_title else R.string.sign_out_confirm_title
+                    ),
                     style = MaterialTheme.typography.titleLarge
                 )
             },
             text = {
                 Text(
-                    text = stringResource(R.string.sign_out_unsynced_body, unsyncedSignOutCount),
+                    text = if (hasUnsynced) {
+                        stringResource(R.string.sign_out_unsynced_body, unsyncedSignOutCount)
+                    } else {
+                        stringResource(R.string.sign_out_confirm_body)
+                    },
                     style = MaterialTheme.typography.bodyMedium
                 )
             },
             confirmButton = {
-                Button(
-                    onClick = onSyncAndSignOut,
-                    enabled = !isSyncingBeforeSignOut,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
-                    ),
-                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
-                ) {
-                    if (isSyncingBeforeSignOut) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(16.dp),
-                            strokeWidth = 2.dp,
-                            color = MaterialTheme.colorScheme.onPrimary
+                if (hasUnsynced) {
+                    Button(
+                        onClick = onSyncAndSignOut,
+                        enabled = !isSyncingBeforeSignOut,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        ),
+                        modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                    ) {
+                        if (isSyncingBeforeSignOut) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(16.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.onPrimary
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                        }
+                        Text(
+                            text = stringResource(R.string.action_sync_and_sign_out),
+                            style = MaterialTheme.typography.labelLarge
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
                     }
-                    Text(
-                        text = stringResource(R.string.action_sync_and_sign_out),
-                        style = MaterialTheme.typography.labelLarge
-                    )
+                } else {
+                    OutlinedButton(
+                        onClick = onConfirmSignOutAnyway,
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = MaterialTheme.colorScheme.error
+                        ),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
+                        modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.settings_sync_sign_out),
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    }
                 }
             },
             dismissButton = {
@@ -332,18 +359,20 @@ fun SettingsScreen(
                             style = MaterialTheme.typography.labelLarge
                         )
                     }
-                    TextButton(
-                        onClick = onConfirmSignOutAnyway,
-                        enabled = !isSyncingBeforeSignOut,
-                        colors = ButtonDefaults.textButtonColors(
-                            contentColor = MaterialTheme.colorScheme.error
-                        ),
-                        modifier = Modifier.defaultMinSize(minHeight = 48.dp)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.action_sign_out_anyway),
-                            style = MaterialTheme.typography.labelLarge
-                        )
+                    if (hasUnsynced) {
+                        TextButton(
+                            onClick = onConfirmSignOutAnyway,
+                            enabled = !isSyncingBeforeSignOut,
+                            colors = ButtonDefaults.textButtonColors(
+                                contentColor = MaterialTheme.colorScheme.error
+                            ),
+                            modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.action_sign_out_anyway),
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                        }
                     }
                 }
             }
