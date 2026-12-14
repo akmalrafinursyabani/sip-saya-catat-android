@@ -87,8 +87,57 @@
     <string name="settings_language_subtitle">Langsung mengubah menu, format tanggal, dan pesan aplikasi.</string>
     <string name="language_english_full">English</string>
     <string name="language_indonesian_full">Bahasa Indonesia</string>
-    <string name="settings_sync_title">Sinkronisasi Cloud</string>
-    <string name="settings_sync_coming_soon">Masuk dengan email &amp; sinkronisasi antar perangkat hadir di Sprint 2 — catatanmu tetap tersimpan aman di perangkat ini.</string>
+    <string name="settings_sync_title">Akun &amp; Sinkronisasi Cloud</string>
+    <string name="settings_sync_guest_body">Catatanmu tetap tersimpan aman di perangkat ini. Masuk kapan saja kalau ingin mencadangkan dan menyinkronkannya di Android dan Web.</string>
+    <string name="settings_sync_signed_in_subtitle">Masuk sebagai %1$s</string>
+    <string name="settings_sync_signed_in_body">Akunmu sudah terhubung. Semua catatan di perangkat ini tetap bisa dibuka saat offline.</string>
+    <string name="settings_sync_verify_action">Periksa koneksi</string>
+    <string name="settings_sync_checking">Memeriksa koneksi akunmu…</string>
+    <string name="settings_sync_verified_message">Aman! Akunmu terhubung dan siap disinkronkan.</string>
+    <string name="settings_sync_sign_out">Keluar</string>
+    <string name="settings_sync_signed_out_message">Kamu kembali ke mode lokal. Semua catatan di perangkat ini tetap aman.</string>
+
+    <!-- Sign In / Create Account Screen -->
+    <string name="auth_title_sign_in">Masuk untuk sinkronisasi</string>
+    <string name="auth_title_register">Buat akun baru</string>
+    <string name="auth_subtitle">Simpan cadangan catatanmu dengan aman dan sinkron antar perangkat. Kamu juga bebas tetap pakai mode lokal kapan saja.</string>
+    <string name="auth_tab_sign_in">Masuk</string>
+    <string name="auth_tab_register">Daftar</string>
+    <string name="auth_email_label">Alamat email</string>
+    <string name="auth_email_placeholder">kamu@email.com</string>
+    <string name="auth_password_label">Kata sandi</string>
+    <string name="auth_password_hint_register">Minimal 8 karakter</string>
+    <string name="auth_show_password">Tampilkan kata sandi</string>
+    <string name="auth_hide_password">Sembunyikan kata sandi</string>
+    <string name="auth_submit_sign_in">Masuk</string>
+    <string name="auth_submit_register">Buat akun</string>
+    <string name="auth_loading_sign_in">Sedang masuk ke akunmu…</string>
+    <string name="auth_loading_register">Sedang membuat akunmu…</string>
+    <string name="auth_continue_guest">Tetap pakai mode lokal</string>
+    <string name="auth_validation_email">Masukkan alamat email yang benar ya (misalnya nama@email.com).</string>
+    <string name="auth_validation_password_required">Masukkan kata sandimu dulu untuk masuk.</string>
+    <string name="auth_validation_password_min">Gunakan minimal 8 karakter supaya catatanmu tetap aman.</string>
+
+    <!-- Jargon-Free API Callback Messages (What happened + What to do next) -->
+    <string name="api_error_offline_title">Kamu sedang offline</string>
+    <string name="api_error_offline_body">Cek Wi-Fi atau paket datamu lalu ketuk Coba lagi. Tenang aja — semua catatan di perangkat ini tetap aman.</string>
+    <string name="api_error_timeout_title">Belum bisa terhubung saat ini</string>
+    <string name="api_error_timeout_body">Koneksi ke ruang cloud-mu terasa terlalu lama merespons. Tunggu sebentar lalu ketuk Coba lagi — catatan di perangkat ini tetap aman.</string>
+    <string name="api_error_invalid_credentials_title">Belum berhasil masuk</string>
+    <string name="api_error_invalid_credentials_body">Email atau kata sandinya belum cocok. Coba periksa lagi lalu ulangi ya.</string>
+    <string name="api_error_email_exists_title">Akun sudah terdaftar</string>
+    <string name="api_error_email_exists_body">Sepertinya email ini sudah punya akun. Ketuk Masuk saja untuk lanjut!</string>
+    <string name="api_error_conflict_title">Data ini sudah ada</string>
+    <string name="api_error_conflict_body">Salinan yang lebih baru mungkin sudah ada di akunmu. Coba sinkronkan untuk mengambil versi terbaru.</string>
+    <string name="api_error_not_found_title">Data belum ditemukan</string>
+    <string name="api_error_not_found_body">Kami belum menemukan data ini di akunmu — mungkin masih menunggu sinkronisasi dari perangkat lain. Ketuk Sinkronkan catatan di akun ini untuk menyegarkan.</string>
+    <string name="api_error_session_expired_title">Sesi terjeda</string>
+    <string name="api_error_session_expired_body">Sesimu sedang istirahat sebentar. Masuk lagi ya biar catatanmu tetap sinkron antar perangkat.</string>
+    <string name="api_error_validation_title">Ada detail yang perlu dicek</string>
+    <string name="api_error_validation_body">Pastikan format email sudah benar dan kata sandi minimal 8 karakter, lalu coba lagi ya.</string>
+    <string name="api_error_server_title">Ada sedikit kendala di sisi kami</string>
+    <string name="api_error_server_body">Tunggu sebentar lalu ketuk Coba lagi ya. Catatan di perangkat ini tetap aman dan tidak berubah.</string>
+    <string name="action_sign_in_instead">Masuk saja</string>
 
     <string name="error_note_missing_device_signed_in">Catatan ini belum ada di perangkat ini.</string>
     <string name="error_note_missing_device_guest">Catatan ini belum tersimpan di perangkat ini.</string>

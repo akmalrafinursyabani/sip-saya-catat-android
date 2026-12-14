@@ -87,8 +87,57 @@
     <string name="settings_language_subtitle">Updates menus, dates, and messages instantly.</string>
     <string name="language_english_full">English</string>
     <string name="language_indonesian_full">Bahasa Indonesia</string>
-    <string name="settings_sync_title">Cloud Sync</string>
-    <string name="settings_sync_coming_soon">Email sign-in &amp; cross-device sync arrive in Sprint 2 — your notes stay safely stored on this device.</string>
+    <string name="settings_sync_title">Account &amp; Cloud Sync</string>
+    <string name="settings_sync_guest_body">Your notes stay safely stored on this device. Sign in whenever you want to back them up and sync across Android and Web.</string>
+    <string name="settings_sync_signed_in_subtitle">Signed in as %1$s</string>
+    <string name="settings_sync_signed_in_body">Your account is connected. All notes on this device remain available offline too.</string>
+    <string name="settings_sync_verify_action">Check connection</string>
+    <string name="settings_sync_checking">Checking your connection…</string>
+    <string name="settings_sync_verified_message">All good! Your account is connected and ready to sync.</string>
+    <string name="settings_sync_sign_out">Sign out</string>
+    <string name="settings_sync_signed_out_message">You\'re back in local-first mode. All notes on this device are still safe.</string>
+
+    <!-- Sign In / Create Account Screen -->
+    <string name="auth_title_sign_in">Sign in to sync</string>
+    <string name="auth_title_register">Create your account</string>
+    <string name="auth_subtitle">Keep your notes safely backed up and in sync across your devices. You can also stay in local-first mode anytime.</string>
+    <string name="auth_tab_sign_in">Sign in</string>
+    <string name="auth_tab_register">Create account</string>
+    <string name="auth_email_label">Email address</string>
+    <string name="auth_email_placeholder">you@example.com</string>
+    <string name="auth_password_label">Password</string>
+    <string name="auth_password_hint_register">At least 8 characters</string>
+    <string name="auth_show_password">Show password</string>
+    <string name="auth_hide_password">Hide password</string>
+    <string name="auth_submit_sign_in">Sign in</string>
+    <string name="auth_submit_register">Create account</string>
+    <string name="auth_loading_sign_in">Signing you in…</string>
+    <string name="auth_loading_register">Creating your account…</string>
+    <string name="auth_continue_guest">Keep using local-first mode</string>
+    <string name="auth_validation_email">Please enter a valid email address (for example, name@email.com).</string>
+    <string name="auth_validation_password_required">Please enter your password to sign in.</string>
+    <string name="auth_validation_password_min">Use at least 8 characters so your notes stay protected.</string>
+
+    <!-- Jargon-Free API Callback Messages (What happened + What to do next) -->
+    <string name="api_error_offline_title">You\'re offline right now</string>
+    <string name="api_error_offline_body">Check your Wi-Fi or mobile data, then tap Try again. Don\'t worry — all notes on this device stay safe.</string>
+    <string name="api_error_timeout_title">Couldn\'t connect right now</string>
+    <string name="api_error_timeout_body">It took a little too long to reach your cloud space. Give it a moment and tap Try again — your notes on this device are completely safe.</string>
+    <string name="api_error_invalid_credentials_title">Couldn\'t sign you in</string>
+    <string name="api_error_invalid_credentials_body">The email or password didn\'t match. Double-check your details and try again.</string>
+    <string name="api_error_email_exists_title">Account already exists</string>
+    <string name="api_error_email_exists_body">Looks like you already have an account with this email. Tap Sign in instead to continue!</string>
+    <string name="api_error_conflict_title">This item already exists</string>
+    <string name="api_error_conflict_body">A newer copy may already be in your account. Try syncing to pull the latest version.</string>
+    <string name="api_error_not_found_title">Couldn\'t find that item</string>
+    <string name="api_error_not_found_body">We couldn\'t find this on your account yet — it may still be waiting to sync from another device. Tap Sync notes across this account to refresh.</string>
+    <string name="api_error_session_expired_title">Session paused</string>
+    <string name="api_error_session_expired_body">Your session took a little break. Sign in again to keep your notes synced across devices.</string>
+    <string name="api_error_validation_title">A few details need a quick look</string>
+    <string name="api_error_validation_body">Please check your email format and password (at least 8 characters), then try again.</string>
+    <string name="api_error_server_title">Something hiccuped on our side</string>
+    <string name="api_error_server_body">Please wait a moment and tap Try again. Your notes on this device are completely untouched.</string>
+    <string name="action_sign_in_instead">Sign in instead</string>
 
     <string name="error_note_missing_device_signed_in">This note doesn\'t exist on this device yet.</string>
     <string name="error_note_missing_device_guest">This note isn\'t saved on this device.</string>
