@@ -80,6 +80,12 @@
     <string name="editor_add_block">Tambah paragraf</string>
     <string name="cd_navigate_back">Kembali ke catatan</string>
     <string name="cd_delete_current_note">Hapus catatan ini</string>
+    <string name="delete_confirm_title">Hapus catatan ini?</string>
+    <string name="delete_confirm_body_local">Catatan ini akan dihapus secara permanen dari perangkat ini.</string>
+    <string name="delete_confirm_body_synced">Catatan ini akan dihapus dari perangkat ini dan perangkat lain yang tersinkron.</string>
+    <string name="action_delete">Hapus</string>
+    <string name="action_delete_countdown">Hapus (%1$d dtk)</string>
+    <string name="cd_delete_countdown_locked">Tombol hapus aktif dalam %1$d detik</string>
     <string name="cd_add_block">Tambah blok teks baru</string>
     <string name="cd_remove_block">Hapus blok</string>
 

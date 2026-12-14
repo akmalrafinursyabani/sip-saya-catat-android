@@ -26,8 +26,22 @@ data class NoteEditorUiState(
     val activeTypingStyles: Set<InlineStyle> = emptySet(),
     val saveStatus: EditorSaveStatus = EditorSaveStatus.IDLE,
     val syncStatus: SyncStatus = SyncStatus.LOCAL_ONLY,
-    val isGuestMode: Boolean = true
+    val isGuestMode: Boolean = true,
+    val showDeleteConfirmation: Boolean = false,
+    val deleteCountdownRemainingMs: Long = 0L,
+    val deleteCountdownTotalMs: Long = DEFAULT_DELETE_COUNTDOWN_MS,
+    val isDeleting: Boolean = false
 ) {
     val activeBlockType: BlockType
         get() = DocumentEditor.activeBlockTypeAt(blocks, selectionStart, selectionEnd)
+
+    val isDeleteConfirmEnabled: Boolean
+        get() = showDeleteConfirmation && deleteCountdownRemainingMs <= 0L && !isDeleting
+
+    val deleteCountdownSeconds: Int
+        get() = ((deleteCountdownRemainingMs + 999L) / 1000L).toInt().coerceAtLeast(0)
+
+    companion object {
+        const val DEFAULT_DELETE_COUNTDOWN_MS = 3_000L
+    }
 }

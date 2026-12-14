@@ -142,9 +142,130 @@ class NoteEditorViewModelTest {
         assertEquals(1, repo.saveCount)
     }
 
+    @Test
+    fun requestDeleteNote_opensConfirmationWith3sCountdownWithoutDeletingImmediately() = runTest(testDispatcher) {
+        val initial = Note(
+            id = "note-delete-1",
+            title = "Important Meeting",
+            blocks = listOf(Block(id = "blk_1", type = BlockType.BODY, spans = listOf(TextSpan("Keep me safe")))),
+            createdAt = "2026-12-09T10:00:00Z",
+            updatedAt = "2026-12-09T10:00:00Z"
+        )
+        val repo = InMemoryNoteRepository(initial)
+        val viewModel = NoteEditorViewModel(noteId = "note-delete-1", noteRepository = repo)
+        advanceUntilIdle()
+
+        viewModel.onRequestDeleteNote()
+
+        val state = viewModel.uiState.value
+        assertTrue(state.showDeleteConfirmation)
+        assertEquals(3_000L, state.deleteCountdownRemainingMs)
+        assertEquals(3, state.deleteCountdownSeconds)
+        assertFalse(state.isDeleteConfirmEnabled)
+        assertEquals(0, repo.deleteCount)
+        assertTrue(repo.getNoteById("note-delete-1") != null)
+    }
+
+    @Test
+    fun confirmDeleteBeforeCountdownCompletes_isIgnoredAndNoteRemainsSafe() = runTest(testDispatcher) {
+        val initial = Note(
+            id = "note-delete-2",
+            title = "Guard Against Accidental Tap",
+            blocks = listOf(Block(id = "blk_1", type = BlockType.BODY, spans = listOf(TextSpan("Body")))),
+            createdAt = "2026-12-09T10:00:00Z",
+            updatedAt = "2026-12-09T10:00:00Z"
+        )
+        val repo = InMemoryNoteRepository(initial)
+        val viewModel = NoteEditorViewModel(noteId = "note-delete-2", noteRepository = repo)
+        advanceUntilIdle()
+
+        var deletedCallbackInvoked = false
+        viewModel.onRequestDeleteNote()
+
+        // Halfway through countdown (1.5s): confirm must still be locked
+        advanceTimeBy(1_500L)
+        assertFalse(viewModel.uiState.value.isDeleteConfirmEnabled)
+        assertEquals(2, viewModel.uiState.value.deleteCountdownSeconds)
+
+        viewModel.onConfirmDeleteNote { deletedCallbackInvoked = true }
+        assertFalse(deletedCallbackInvoked)
+        assertEquals(0, repo.deleteCount)
+        assertTrue(viewModel.uiState.value.showDeleteConfirmation)
+        assertTrue(repo.getNoteById("note-delete-2") != null)
+
+        // Clean up active countdown coroutine before test ends
+        viewModel.onDismissDeleteConfirmation()
+    }
+
+    @Test
+    fun dismissDeleteConfirmation_cancelsCountdownPreservesNoteAndRestartsOnReopen() = runTest(testDispatcher) {
+        val initial = Note(
+            id = "note-delete-3",
+            title = "Cancelled Delete",
+            blocks = listOf(Block(id = "blk_1", type = BlockType.BODY, spans = listOf(TextSpan("Still here")))),
+            createdAt = "2026-12-09T10:00:00Z",
+            updatedAt = "2026-12-09T10:00:00Z"
+        )
+        val repo = InMemoryNoteRepository(initial)
+        val viewModel = NoteEditorViewModel(noteId = "note-delete-3", noteRepository = repo)
+        advanceUntilIdle()
+
+        viewModel.onRequestDeleteNote()
+        advanceTimeBy(1_200L)
+        assertTrue(viewModel.uiState.value.showDeleteConfirmation)
+
+        // Cancel or Back dismisses safely without deleting
+        viewModel.onDismissDeleteConfirmation()
+        assertFalse(viewModel.uiState.value.showDeleteConfirmation)
+        assertFalse(viewModel.uiState.value.isDeleteConfirmEnabled)
+        assertEquals(0, repo.deleteCount)
+        assertTrue(repo.getNoteById("note-delete-3") != null)
+
+        // Reopening must restart the full 3-second countdown
+        viewModel.onRequestDeleteNote()
+        assertTrue(viewModel.uiState.value.showDeleteConfirmation)
+        assertEquals(3_000L, viewModel.uiState.value.deleteCountdownRemainingMs)
+        assertFalse(viewModel.uiState.value.isDeleteConfirmEnabled)
+
+        viewModel.onDismissDeleteConfirmation()
+    }
+
+    @Test
+    fun confirmDeleteAfter3sCountdownCompletes_softDeletesNoteAndNavigatesBack() = runTest(testDispatcher) {
+        val initial = Note(
+            id = "note-delete-4",
+            title = "Ready To Delete",
+            blocks = listOf(Block(id = "blk_1", type = BlockType.BODY, spans = listOf(TextSpan("Goodbye")))),
+            createdAt = "2026-12-09T10:00:00Z",
+            updatedAt = "2026-12-09T10:00:00Z"
+        )
+        val repo = InMemoryNoteRepository(initial)
+        val viewModel = NoteEditorViewModel(noteId = "note-delete-4", noteRepository = repo)
+        advanceUntilIdle()
+
+        var deletedCallbackInvoked = false
+        viewModel.onRequestDeleteNote()
+
+        // Advance full 3 seconds -> button unlocks
+        advanceTimeBy(3_000L)
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.isDeleteConfirmEnabled)
+        assertEquals(0L, viewModel.uiState.value.deleteCountdownRemainingMs)
+
+        viewModel.onConfirmDeleteNote { deletedCallbackInvoked = true }
+        advanceUntilIdle()
+
+        assertTrue(deletedCallbackInvoked)
+        assertEquals(1, repo.deleteCount)
+        assertFalse(viewModel.uiState.value.showDeleteConfirmation)
+        assertEquals(null, repo.getNoteById("note-delete-4"))
+    }
+
     private class InMemoryNoteRepository(vararg seed: Note) : NoteRepository {
         private val store = MutableStateFlow(seed.toList())
         var saveCount: Int = 0
+            private set
+        var deleteCount: Int = 0
             private set
 
         override fun observeActiveNotes(query: String): Flow<List<Note>> = store
@@ -164,6 +285,7 @@ class NoteEditorViewModelTest {
         }
 
         override suspend fun softDeleteNote(id: String) {
+            deleteCount++
             store.value = store.value.map {
                 if (it.id == id) it.copy(deletedAt = "2026-12-09T12:00:00Z") else it
             }
