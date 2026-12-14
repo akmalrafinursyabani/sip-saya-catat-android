@@ -17,6 +17,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -143,7 +144,7 @@ class NoteEditorViewModelTest {
     }
 
     @Test
-    fun requestDeleteNote_opensConfirmationWith3sCountdownWithoutDeletingImmediately() = runTest(testDispatcher) {
+    fun requestDeleteNote_opensConfirmationWith2sCountdownWithoutDeletingImmediately() = runTest(testDispatcher) {
         val initial = Note(
             id = "note-delete-1",
             title = "Important Meeting",
@@ -159,8 +160,8 @@ class NoteEditorViewModelTest {
 
         val state = viewModel.uiState.value
         assertTrue(state.showDeleteConfirmation)
-        assertEquals(3_000L, state.deleteCountdownRemainingMs)
-        assertEquals(3, state.deleteCountdownSeconds)
+        assertEquals(2_000L, state.deleteCountdownRemainingMs)
+        assertEquals(2, state.deleteCountdownSeconds)
         assertFalse(state.isDeleteConfirmEnabled)
         assertEquals(0, repo.deleteCount)
         assertTrue(repo.getNoteById("note-delete-1") != null)
@@ -182,10 +183,11 @@ class NoteEditorViewModelTest {
         var deletedCallbackInvoked = false
         viewModel.onRequestDeleteNote()
 
-        // Halfway through countdown (1.5s): confirm must still be locked
-        advanceTimeBy(1_500L)
+        // Halfway through countdown (1.0s): confirm must still be locked
+        advanceTimeBy(1_000L)
+        runCurrent()
         assertFalse(viewModel.uiState.value.isDeleteConfirmEnabled)
-        assertEquals(2, viewModel.uiState.value.deleteCountdownSeconds)
+        assertEquals(1, viewModel.uiState.value.deleteCountdownSeconds)
 
         viewModel.onConfirmDeleteNote { deletedCallbackInvoked = true }
         assertFalse(deletedCallbackInvoked)
@@ -211,7 +213,7 @@ class NoteEditorViewModelTest {
         advanceUntilIdle()
 
         viewModel.onRequestDeleteNote()
-        advanceTimeBy(1_200L)
+        advanceTimeBy(1_000L)
         assertTrue(viewModel.uiState.value.showDeleteConfirmation)
 
         // Cancel or Back dismisses safely without deleting
@@ -221,17 +223,17 @@ class NoteEditorViewModelTest {
         assertEquals(0, repo.deleteCount)
         assertTrue(repo.getNoteById("note-delete-3") != null)
 
-        // Reopening must restart the full 3-second countdown
+        // Reopening must restart the full 2-second countdown
         viewModel.onRequestDeleteNote()
         assertTrue(viewModel.uiState.value.showDeleteConfirmation)
-        assertEquals(3_000L, viewModel.uiState.value.deleteCountdownRemainingMs)
+        assertEquals(2_000L, viewModel.uiState.value.deleteCountdownRemainingMs)
         assertFalse(viewModel.uiState.value.isDeleteConfirmEnabled)
 
         viewModel.onDismissDeleteConfirmation()
     }
 
     @Test
-    fun confirmDeleteAfter3sCountdownCompletes_softDeletesNoteAndNavigatesBack() = runTest(testDispatcher) {
+    fun confirmDeleteAfter2sCountdownCompletes_softDeletesNoteAndNavigatesBack() = runTest(testDispatcher) {
         val initial = Note(
             id = "note-delete-4",
             title = "Ready To Delete",
@@ -246,8 +248,8 @@ class NoteEditorViewModelTest {
         var deletedCallbackInvoked = false
         viewModel.onRequestDeleteNote()
 
-        // Advance full 3 seconds -> button unlocks
-        advanceTimeBy(3_000L)
+        // Advance full 2 seconds -> button unlocks
+        advanceTimeBy(2_000L)
         advanceUntilIdle()
         assertTrue(viewModel.uiState.value.isDeleteConfirmEnabled)
         assertEquals(0L, viewModel.uiState.value.deleteCountdownRemainingMs)

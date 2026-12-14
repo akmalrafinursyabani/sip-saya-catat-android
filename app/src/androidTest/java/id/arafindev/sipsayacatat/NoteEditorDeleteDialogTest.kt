@@ -32,8 +32,8 @@ class NoteEditorDeleteDialogTest {
             SipSayaCatatTheme {
                 DeleteNoteConfirmationDialog(
                     isGuestMode = true,
-                    countdownRemainingMs = 2_400L,
-                    countdownTotalMs = 3_000L,
+                    countdownRemainingMs = 1_500L,
+                    countdownTotalMs = 2_000L,
                     isConfirmEnabled = false,
                     isDeleting = false,
                     onConfirmDelete = { confirmCalls++ },
@@ -71,7 +71,7 @@ class NoteEditorDeleteDialogTest {
                         ),
                         showDeleteConfirmation = true,
                         deleteCountdownRemainingMs = 0L,
-                        deleteCountdownTotalMs = 3_000L
+                        deleteCountdownTotalMs = 2_000L
                     ),
                     onNavigateBack = {},
                     onDeleteNote = {},

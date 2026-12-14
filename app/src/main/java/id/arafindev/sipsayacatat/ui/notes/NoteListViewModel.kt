@@ -6,24 +6,45 @@ import androidx.lifecycle.viewModelScope
 import id.arafindev.sipsayacatat.domain.model.NoteSortOrder
 import id.arafindev.sipsayacatat.domain.repository.NoteRepository
 import id.arafindev.sipsayacatat.domain.search.SearchHighlighter
+import id.arafindev.sipsayacatat.ui.editor.NoteEditorUiState
+import id.arafindev.sipsayacatat.ui.editor.NoteEditorViewModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-class NoteListViewModel(private val noteRepository: NoteRepository, private val isGuestMode: Boolean = true) :
-    ViewModel() {
+private data class DeleteDialogState(
+    val pendingNoteId: String? = null,
+    val remainingMs: Long = 0L,
+    val totalMs: Long = NoteEditorUiState.DEFAULT_DELETE_COUNTDOWN_MS,
+    val isDeleting: Boolean = false
+)
+
+class NoteListViewModel(
+    private val noteRepository: NoteRepository,
+    private val isGuestMode: Boolean = true,
+    private val deleteCountdownDurationMs: Long = NoteEditorUiState.DEFAULT_DELETE_COUNTDOWN_MS,
+    private val deleteCountdownTickMs: Long = NoteEditorViewModel.DEFAULT_DELETE_COUNTDOWN_TICK_MS
+) : ViewModel() {
 
     private val searchQuery = MutableStateFlow("")
     private val sortOrder = MutableStateFlow(NoteSortOrder.LATEST)
+    private val deleteDialogState = MutableStateFlow(
+        DeleteDialogState(totalMs = deleteCountdownDurationMs)
+    )
+    private var deleteCountdownJob: Job? = null
 
     val uiState: StateFlow<NoteListUiState> = combine(
         noteRepository.observeActiveNotes(""),
         searchQuery,
-        sortOrder
-    ) { allNotes, query, order ->
+        sortOrder,
+        deleteDialogState
+    ) { allNotes, query, order, deleteState ->
         val filtered = allNotes.filter { note ->
             SearchHighlighter.matchesNote(
                 title = note.title,
@@ -40,12 +61,20 @@ class NoteListViewModel(private val noteRepository: NoteRepository, private val 
             searchQuery = query,
             sortOrder = order,
             notes = sorted,
-            isGuestMode = isGuestMode
+            isGuestMode = isGuestMode,
+            pendingDeleteNoteId = deleteState.pendingNoteId,
+            deleteCountdownRemainingMs = deleteState.remainingMs,
+            deleteCountdownTotalMs = deleteState.totalMs,
+            isDeleting = deleteState.isDeleting
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000L),
-        initialValue = NoteListUiState(isLoading = true, isGuestMode = isGuestMode)
+        initialValue = NoteListUiState(
+            isLoading = true,
+            isGuestMode = isGuestMode,
+            deleteCountdownTotalMs = deleteCountdownDurationMs
+        )
     )
 
     fun onSearchQueryChange(query: String) {
@@ -63,10 +92,65 @@ class NoteListViewModel(private val noteRepository: NoteRepository, private val 
         }
     }
 
+    fun onRequestDeleteNote(noteId: String) {
+        if (deleteDialogState.value.isDeleting) return
+        deleteCountdownJob?.cancel()
+        val initialRemaining = deleteCountdownDurationMs.coerceAtLeast(0L)
+        deleteDialogState.value = DeleteDialogState(
+            pendingNoteId = noteId,
+            remainingMs = initialRemaining,
+            totalMs = initialRemaining,
+            isDeleting = false
+        )
+        if (initialRemaining <= 0L) return
+
+        deleteCountdownJob = viewModelScope.launch {
+            var remaining = initialRemaining
+            while (remaining > 0L) {
+                val step = minOf(deleteCountdownTickMs, remaining)
+                delay(step)
+                remaining = (remaining - step).coerceAtLeast(0L)
+                deleteDialogState.update { state ->
+                    if (state.pendingNoteId != noteId) {
+                        state
+                    } else {
+                        state.copy(remainingMs = remaining)
+                    }
+                }
+            }
+        }
+    }
+
+    fun onDismissDeleteConfirmation() {
+        if (deleteDialogState.value.isDeleting) return
+        deleteCountdownJob?.cancel()
+        deleteCountdownJob = null
+        deleteDialogState.value = DeleteDialogState(totalMs = deleteCountdownDurationMs)
+    }
+
+    fun onConfirmDeleteNote() {
+        val current = deleteDialogState.value
+        val targetId = current.pendingNoteId ?: return
+        if (current.remainingMs > 0L || current.isDeleting) return
+
+        deleteCountdownJob?.cancel()
+        deleteCountdownJob = null
+        deleteDialogState.update { it.copy(isDeleting = true) }
+        viewModelScope.launch {
+            noteRepository.softDeleteNote(targetId)
+            deleteDialogState.value = DeleteDialogState(totalMs = deleteCountdownDurationMs)
+        }
+    }
+
     fun onDeleteNote(noteId: String) {
         viewModelScope.launch {
             noteRepository.softDeleteNote(noteId)
         }
+    }
+
+    override fun onCleared() {
+        deleteCountdownJob?.cancel()
+        super.onCleared()
     }
 
     class Factory(private val noteRepository: NoteRepository) : ViewModelProvider.Factory {

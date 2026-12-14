@@ -42,6 +42,6 @@ data class NoteEditorUiState(
         get() = ((deleteCountdownRemainingMs + 999L) / 1000L).toInt().coerceAtLeast(0)
 
     companion object {
-        const val DEFAULT_DELETE_COUNTDOWN_MS = 3_000L
+        const val DEFAULT_DELETE_COUNTDOWN_MS = 2_000L
     }
 }

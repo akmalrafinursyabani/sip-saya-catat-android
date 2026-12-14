@@ -41,7 +41,7 @@ object DeleteDialogTestTags {
 }
 
 /**
- * Destructive delete confirmation dialog with a 3-second left-to-right danger fill countdown:
+ * Destructive delete confirmation dialog with a 2-second left-to-right danger fill countdown:
  * - Starts muted/disabled and smoothly sweeps active danger color from left to right in sync
  *   with the remaining countdown duration.
  * - Dismissible via Cancel or the system Back button (`dismissOnBackPress = true`), while
@@ -226,8 +226,8 @@ private fun DeleteDialogCountdownLightPreview() {
     SipSayaCatatTheme(darkTheme = false) {
         DeleteNoteConfirmationDialog(
             isGuestMode = false,
-            countdownRemainingMs = 1_500L,
-            countdownTotalMs = 3_000L,
+            countdownRemainingMs = 1_000L,
+            countdownTotalMs = 2_000L,
             isConfirmEnabled = false,
             isDeleting = false,
             onConfirmDelete = {},
@@ -243,7 +243,7 @@ private fun DeleteDialogUnlockedDarkPreview() {
         DeleteNoteConfirmationDialog(
             isGuestMode = true,
             countdownRemainingMs = 0L,
-            countdownTotalMs = 3_000L,
+            countdownTotalMs = 2_000L,
             isConfirmEnabled = true,
             isDeleting = false,
             onConfirmDelete = {},
