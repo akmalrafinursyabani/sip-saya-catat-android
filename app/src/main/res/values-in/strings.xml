@@ -40,6 +40,7 @@
     <!-- Warm Notion-Style Status, Empty & Error Messages -->
     <string name="status_guest_mode">Mode lokal — langsung tersimpan aman di perangkat ini.</string>
     <string name="status_guest_mode_cta">Masuk untuk sinkron</string>
+    <string name="home_welcome_user">Selamat datang, %1$s!</string>
     <string name="status_offline_saved">Tersimpan di perangkat ini — akan disinkronkan saat kamu online lagi.</string>
     <string name="status_sync_in_progress">Menyinkronkan catatanmu…</string>
     <string name="status_sync_success">Semua sudah rapi! Catatanmu tersinkronisasi di semua perangkat.</string>
@@ -73,6 +74,9 @@
     <string name="editor_heading_placeholder">Judul bagian…</string>
     <string name="editor_status_saving">Menyimpan…</string>
     <string name="editor_status_saved_local">Tersimpan di perangkat</string>
+    <string name="editor_status_synced">Tersinkron</string>
+    <string name="editor_status_pending">Menunggu sinkronisasi</string>
+    <string name="cd_sync_current_note">Sinkronkan catatan ke %1$s</string>
     <string name="editor_add_block">Tambah paragraf</string>
     <string name="cd_navigate_back">Kembali ke catatan</string>
     <string name="cd_delete_current_note">Hapus catatan ini</string>

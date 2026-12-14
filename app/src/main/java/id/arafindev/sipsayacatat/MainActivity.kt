@@ -249,6 +249,7 @@ class MainActivity : AppCompatActivity() {
                                 viewModel = noteListViewModel,
                                 currentLanguageTag = currentTag,
                                 isSignedIn = authSession != null,
+                                signedInEmail = authSession?.user?.email,
                                 syncUiState = syncUiState,
                                 onSyncNow = { syncViewModel.syncNow(showSuccessBanner = true) },
                                 onOpenSignIn = {
@@ -320,6 +321,8 @@ class MainActivity : AppCompatActivity() {
                             NoteEditorScreen(
                                 viewModel = editorViewModel,
                                 onNavigateBack = { navController.popBackStack() },
+                                signedInEmail = authSession?.user?.email,
+                                isSyncing = syncUiState.isSyncing,
                                 onSyncMissingNote = { syncViewModel.syncAndAwait(showSuccessBanner = false) },
                                 onOpenSignIn = {
                                     authViewModel.clearFeedback()

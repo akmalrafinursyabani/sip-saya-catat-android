@@ -79,6 +79,7 @@ fun NoteListScreen(
     viewModel: NoteListViewModel,
     currentLanguageTag: String,
     isSignedIn: Boolean,
+    signedInEmail: String?,
     syncUiState: SyncUiState,
     onSyncNow: () -> Unit,
     onOpenSignIn: () -> Unit,
@@ -90,6 +91,7 @@ fun NoteListScreen(
     NoteListContent(
         uiState = uiState.copy(isGuestMode = !isSignedIn),
         currentLanguageTag = currentLanguageTag,
+        signedInEmail = signedInEmail,
         syncUiState = syncUiState,
         onSyncNow = onSyncNow,
         onOpenSignIn = onOpenSignIn,
@@ -115,6 +117,7 @@ fun NoteListContent(
     onNoteClick: (String) -> Unit,
     onDeleteNote: (String) -> Unit,
     modifier: Modifier = Modifier,
+    signedInEmail: String? = null,
     syncUiState: SyncUiState = SyncUiState(),
     onSyncNow: () -> Unit = {},
     onOpenSignIn: () -> Unit = {}
@@ -187,6 +190,16 @@ fun NoteListContent(
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            if (!uiState.isGuestMode && !signedInEmail.isNullOrBlank()) {
+                Text(
+                    text = stringResource(R.string.home_welcome_user, signedInEmail),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
             if (uiState.isGuestMode) {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),

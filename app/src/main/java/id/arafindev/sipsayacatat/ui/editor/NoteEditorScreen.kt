@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
@@ -33,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -45,6 +47,7 @@ import id.arafindev.sipsayacatat.R
 import id.arafindev.sipsayacatat.domain.model.Block
 import id.arafindev.sipsayacatat.domain.model.BlockType
 import id.arafindev.sipsayacatat.domain.model.InlineStyle
+import id.arafindev.sipsayacatat.domain.model.SyncStatus
 import id.arafindev.sipsayacatat.domain.model.TextSpan
 import id.arafindev.sipsayacatat.ui.components.FriendlyStateBanner
 import id.arafindev.sipsayacatat.ui.theme.SipSayaCatatTheme
@@ -54,6 +57,8 @@ fun NoteEditorScreen(
     viewModel: NoteEditorViewModel,
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
+    signedInEmail: String? = null,
+    isSyncing: Boolean = false,
     onSyncMissingNote: (suspend () -> Unit)? = null,
     onOpenSignIn: () -> Unit = {}
 ) {
@@ -75,6 +80,13 @@ fun NoteEditorScreen(
             }
         }
     }
+    val handleSyncCurrent: () -> Unit = remember(viewModel, onSyncMissingNote) {
+        {
+            if (onSyncMissingNote != null) {
+                viewModel.flushAndSyncNow(onSyncMissingNote)
+            }
+        }
+    }
 
     BackHandler(onBack = handleBack)
 
@@ -87,6 +99,9 @@ fun NoteEditorScreen(
         onDocumentSelectionChange = viewModel::onDocumentSelectionChange,
         onSelectBlockType = viewModel::onChangeBlockType,
         onToggleInlineStyle = viewModel::onToggleInlineStyle,
+        signedInEmail = signedInEmail,
+        isSyncing = isSyncing,
+        onSyncCurrentNote = handleSyncCurrent,
         onSyncMissingNote = handleSyncMissing,
         onOpenSignIn = onOpenSignIn,
         modifier = modifier
@@ -104,6 +119,9 @@ fun NoteEditorContent(
     onSelectBlockType: (BlockType) -> Unit,
     onToggleInlineStyle: (InlineStyle) -> Unit,
     modifier: Modifier = Modifier,
+    signedInEmail: String? = null,
+    isSyncing: Boolean = false,
+    onSyncCurrentNote: () -> Unit = {},
     onSyncMissingNote: () -> Unit = {},
     onOpenSignIn: () -> Unit = {}
 ) {
@@ -115,8 +133,12 @@ fun NoteEditorContent(
         topBar = {
             EditorTopBar(
                 saveStatus = uiState.saveStatus,
+                syncStatus = uiState.syncStatus,
+                signedInEmail = signedInEmail,
+                isSyncing = isSyncing,
                 showEditorActions = showEditorChrome,
                 onNavigateBack = onNavigateBack,
+                onSyncCurrentNote = onSyncCurrentNote,
                 onDeleteNote = onDeleteNote
             )
         },
@@ -224,14 +246,23 @@ fun NoteEditorContent(
 @Composable
 private fun EditorTopBar(
     saveStatus: EditorSaveStatus,
+    syncStatus: SyncStatus,
+    signedInEmail: String?,
+    isSyncing: Boolean,
     showEditorActions: Boolean,
     onNavigateBack: () -> Unit,
+    onSyncCurrentNote: () -> Unit,
     onDeleteNote: () -> Unit
 ) {
-    val saveBadgeText = when (saveStatus) {
-        EditorSaveStatus.SAVING -> stringResource(R.string.editor_status_saving)
-        EditorSaveStatus.SAVED -> stringResource(R.string.editor_status_saved_local)
-        EditorSaveStatus.IDLE -> null
+    val saveBadgeText = when {
+        saveStatus == EditorSaveStatus.SAVING -> stringResource(R.string.editor_status_saving)
+        isSyncing && !signedInEmail.isNullOrBlank() -> stringResource(R.string.status_sync_in_progress)
+        saveStatus == EditorSaveStatus.SAVED && !signedInEmail.isNullOrBlank() -> when (syncStatus) {
+            SyncStatus.SYNCED -> stringResource(R.string.editor_status_synced)
+            SyncStatus.PENDING_SYNC, SyncStatus.LOCAL_ONLY -> stringResource(R.string.editor_status_pending)
+        }
+        saveStatus == EditorSaveStatus.SAVED -> stringResource(R.string.editor_status_saved_local)
+        else -> null
     }
 
     TopAppBar(
@@ -268,6 +299,27 @@ private fun EditorTopBar(
         },
         actions = {
             if (showEditorActions) {
+                if (!signedInEmail.isNullOrBlank()) {
+                    IconButton(
+                        onClick = onSyncCurrentNote,
+                        enabled = !isSyncing,
+                        modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                    ) {
+                        if (isSyncing) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        } else {
+                            Icon(
+                                painter = painterResource(id = R.drawable.ic_sync_24),
+                                contentDescription = stringResource(R.string.cd_sync_current_note, signedInEmail),
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                }
                 IconButton(
                     onClick = onDeleteNote,
                     modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)

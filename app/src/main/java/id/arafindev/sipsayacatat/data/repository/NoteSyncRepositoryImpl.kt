@@ -117,11 +117,13 @@ class NoteSyncRepositoryImpl(
         for (serverNote in serverNotes) {
             serverNoteIds.add(serverNote.id)
             val local = currentLocalById[serverNote.id]
-            val hasNewerInFlightEdit = local != null &&
+            val pushedTimestamp = pushedUpdatedAtById[serverNote.id]
+            val editedDuringInFlightSync = local != null &&
                 local.syncStatus != SyncStatus.SYNCED &&
+                local.updatedAt != pushedTimestamp &&
                 isStrictlyNewer(local.updatedAt, serverNote.updatedAt)
 
-            if (hasNewerInFlightEdit) {
+            if (editedDuringInFlightSync) {
                 logger.d(
                     LogTags.SYNC,
                     "Preserving newer in-flight local edit for noteId=${serverNote.id}"

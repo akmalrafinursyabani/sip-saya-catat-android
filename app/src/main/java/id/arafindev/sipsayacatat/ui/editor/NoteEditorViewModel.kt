@@ -7,6 +7,7 @@ import id.arafindev.sipsayacatat.data.repository.NoteRepositoryImpl
 import id.arafindev.sipsayacatat.domain.model.BlockType
 import id.arafindev.sipsayacatat.domain.model.InlineStyle
 import id.arafindev.sipsayacatat.domain.model.Note
+import id.arafindev.sipsayacatat.domain.model.SyncStatus
 import id.arafindev.sipsayacatat.domain.repository.NoteRepository
 import id.arafindev.sipsayacatat.domain.richtext.DocumentEditor
 import id.arafindev.sipsayacatat.domain.richtext.SpanStyleEditor
@@ -71,7 +72,8 @@ class NoteEditorViewModel(
                             initialCursor,
                             initialCursor
                         ),
-                        saveStatus = EditorSaveStatus.SAVED
+                        saveStatus = EditorSaveStatus.SAVED,
+                        syncStatus = note.syncStatus
                     )
                 }
             }
@@ -216,6 +218,21 @@ class NoteEditorViewModel(
         }
     }
 
+    fun flushAndSyncNow(syncAction: suspend () -> Unit) {
+        autoSaveJob?.cancel()
+        viewModelScope.launch {
+            if (hasUnsavedChanges) {
+                persistCurrentState()
+            }
+            syncAction()
+            val refreshed = noteRepository.getNoteById(noteId)
+            if (refreshed != null) {
+                loadedNote = refreshed
+                _uiState.update { it.copy(syncStatus = refreshed.syncStatus) }
+            }
+        }
+    }
+
     private fun scheduleAutoSave() {
         hasUnsavedChanges = true
         autoSaveJob?.cancel()
@@ -235,7 +252,13 @@ class NoteEditorViewModel(
         noteRepository.saveNote(updated)
         loadedNote = updated
         hasUnsavedChanges = false
-        _uiState.update { it.copy(saveStatus = EditorSaveStatus.SAVED) }
+        val nextSyncStatus = if (isGuestMode) SyncStatus.LOCAL_ONLY else SyncStatus.PENDING_SYNC
+        _uiState.update {
+            it.copy(
+                saveStatus = EditorSaveStatus.SAVED,
+                syncStatus = nextSyncStatus
+            )
+        }
     }
 
     fun onSyncMissingNote(syncAction: suspend () -> Unit) {
@@ -275,7 +298,8 @@ class NoteEditorViewModel(
                             initialCursor,
                             initialCursor
                         ),
-                        saveStatus = EditorSaveStatus.SAVED
+                        saveStatus = EditorSaveStatus.SAVED,
+                        syncStatus = note.syncStatus
                     )
                 }
             }

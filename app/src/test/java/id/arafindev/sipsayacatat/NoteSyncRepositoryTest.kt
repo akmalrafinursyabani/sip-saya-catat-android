@@ -240,6 +240,56 @@ class NoteSyncRepositoryTest {
         assertEquals("Unsynced Local Draft", dao.raw("local-draft")?.title)
     }
 
+    @Test
+    fun `reconciles microsecond local timestamp with millisecond server echo so sync and sign-out clears it`() =
+        runTest {
+            val dao = InMemoryNoteDao()
+            dao.upsertNote(
+                sampleEntity(
+                    id = "yoru-note",
+                    title = "for yoru",
+                    updatedAt = "2026-12-14T10:43:06.972451Z",
+                    syncStatus = SyncStatus.PENDING_SYNC
+                )
+            )
+            val storage = InMemorySessionStorage(
+                initialSession = AuthSession(
+                    token = "jwt-yoru",
+                    user = AuthUser("u-yoru", "yoru@yoru.com", "2026-12-14T00:00:00.000Z"),
+                    lastSyncedAt = null
+                )
+            )
+            // Node.js Date.toISOString() truncates microseconds (.972451Z -> .972Z)
+            val api = FakeSyncApi {
+                SyncResponseDto(
+                    serverTime = "2026-12-14T10:43:07.000Z",
+                    appliedIds = listOf("yoru-note"),
+                    skippedIds = emptyList(),
+                    notes = listOf(
+                        sampleNoteDto(
+                            id = "yoru-note",
+                            title = "for yoru",
+                            updatedAt = "2026-12-14T10:43:06.972Z"
+                        )
+                    )
+                )
+            }
+
+            val syncRepo =
+                NoteSyncRepositoryImpl(dao, api, storage, ApiErrorMapper(logger = NoOpAppLogger), NoOpAppLogger)
+            val syncResult = syncRepo.syncNow()
+
+            assertTrue(syncResult is AppResult.Success)
+            assertEquals(SyncStatus.SYNCED, dao.raw("yoru-note")?.syncStatus)
+            assertEquals(0, dao.countUnsyncedNotes())
+
+            // Signing out after sync must completely remove yoru's note from the phone
+            val authRepo =
+                AuthRepositoryImpl(api = api, sessionStorage = storage, noteDao = dao, logger = NoOpAppLogger)
+            authRepo.signOut()
+            assertNull(dao.raw("yoru-note"))
+        }
+
     private fun sampleEntity(id: String, title: String, updatedAt: String, syncStatus: SyncStatus) = NoteEntity(
         id = id,
         title = title,

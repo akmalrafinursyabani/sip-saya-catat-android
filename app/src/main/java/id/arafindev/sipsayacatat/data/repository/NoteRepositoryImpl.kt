@@ -8,6 +8,7 @@ import id.arafindev.sipsayacatat.domain.model.Note
 import id.arafindev.sipsayacatat.domain.model.SyncStatus
 import id.arafindev.sipsayacatat.domain.repository.NoteRepository
 import java.time.Instant
+import java.time.temporal.ChronoUnit
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -16,7 +17,7 @@ class NoteRepositoryImpl(
     private val noteDao: NoteDao,
     private val isSignedIn: () -> Boolean = { false },
     private val onLocalChange: () -> Unit = {},
-    private val nowProvider: () -> String = { Instant.now().toString() },
+    private val nowProvider: () -> String = { Instant.now().truncatedTo(ChronoUnit.MILLIS).toString() },
     private val idProvider: () -> String = { UUID.randomUUID().toString() }
 ) : NoteRepository {
 
