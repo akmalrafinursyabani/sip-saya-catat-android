@@ -25,16 +25,24 @@ class NoteEditorViewModel(
     private val noteRepository: NoteRepository,
     private val isGuestMode: Boolean = true,
     private val autoSaveDebounceMs: Long = DEFAULT_AUTOSAVE_DEBOUNCE_MS,
+    private val deleteCountdownDurationMs: Long = NoteEditorUiState.DEFAULT_DELETE_COUNTDOWN_MS,
+    private val deleteCountdownTickMs: Long = DEFAULT_DELETE_COUNTDOWN_TICK_MS,
     private val blockIdGenerator: () -> String = { "blk_${UUID.randomUUID().toString().take(8)}" }
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
-        NoteEditorUiState(isLoading = true, noteId = noteId, isGuestMode = isGuestMode)
+        NoteEditorUiState(
+            isLoading = true,
+            noteId = noteId,
+            isGuestMode = isGuestMode,
+            deleteCountdownTotalMs = deleteCountdownDurationMs
+        )
     )
     val uiState: StateFlow<NoteEditorUiState> = _uiState.asStateFlow()
 
     private var loadedNote: Note? = null
     private var autoSaveJob: Job? = null
+    private var deleteCountdownJob: Job? = null
     private var hasUnsavedChanges: Boolean = false
 
     init {
@@ -201,11 +209,65 @@ class NoteEditorViewModel(
         }
     }
 
-    fun onDeleteCurrentNote(onDeleted: () -> Unit) {
+    fun onRequestDeleteNote() {
+        val current = _uiState.value
+        if (current.isLoading || current.isMissingOnDevice || current.isDeleting) return
+        deleteCountdownJob?.cancel()
+        val initialRemaining = deleteCountdownDurationMs.coerceAtLeast(0L)
+        _uiState.update {
+            it.copy(
+                showDeleteConfirmation = true,
+                deleteCountdownRemainingMs = initialRemaining,
+                deleteCountdownTotalMs = initialRemaining
+            )
+        }
+        if (initialRemaining <= 0L) return
+
+        deleteCountdownJob = viewModelScope.launch {
+            var remaining = initialRemaining
+            while (remaining > 0L) {
+                val step = minOf(deleteCountdownTickMs, remaining)
+                delay(step)
+                remaining = (remaining - step).coerceAtLeast(0L)
+                _uiState.update { state ->
+                    if (!state.showDeleteConfirmation) {
+                        state
+                    } else {
+                        state.copy(deleteCountdownRemainingMs = remaining)
+                    }
+                }
+            }
+        }
+    }
+
+    fun onDismissDeleteConfirmation() {
+        if (_uiState.value.isDeleting) return
+        deleteCountdownJob?.cancel()
+        deleteCountdownJob = null
+        _uiState.update {
+            it.copy(
+                showDeleteConfirmation = false,
+                deleteCountdownRemainingMs = 0L
+            )
+        }
+    }
+
+    fun onConfirmDeleteNote(onDeleted: () -> Unit) {
+        if (!_uiState.value.isDeleteConfirmEnabled) return
+        deleteCountdownJob?.cancel()
+        deleteCountdownJob = null
         autoSaveJob?.cancel()
         hasUnsavedChanges = false
+        _uiState.update { it.copy(isDeleting = true) }
         viewModelScope.launch {
             noteRepository.softDeleteNote(noteId)
+            _uiState.update {
+                it.copy(
+                    showDeleteConfirmation = false,
+                    deleteCountdownRemainingMs = 0L,
+                    isDeleting = false
+                )
+            }
             onDeleted()
         }
     }
@@ -308,6 +370,7 @@ class NoteEditorViewModel(
 
     override fun onCleared() {
         autoSaveJob?.cancel()
+        deleteCountdownJob?.cancel()
         super.onCleared()
     }
 
@@ -331,5 +394,6 @@ class NoteEditorViewModel(
 
     companion object {
         const val DEFAULT_AUTOSAVE_DEBOUNCE_MS = 600L
+        const val DEFAULT_DELETE_COUNTDOWN_TICK_MS = 100L
     }
 }

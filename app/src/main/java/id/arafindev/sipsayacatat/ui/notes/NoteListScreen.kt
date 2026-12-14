@@ -70,6 +70,7 @@ import id.arafindev.sipsayacatat.domain.search.SearchHighlighter
 import id.arafindev.sipsayacatat.domain.util.NoteDateFormatter
 import id.arafindev.sipsayacatat.ui.components.FriendlyStateBanner
 import id.arafindev.sipsayacatat.ui.components.toLocalizedCopy
+import id.arafindev.sipsayacatat.ui.editor.DeleteNoteConfirmationDialog
 import id.arafindev.sipsayacatat.ui.sync.SyncBannerType
 import id.arafindev.sipsayacatat.ui.sync.SyncUiState
 import id.arafindev.sipsayacatat.ui.theme.SipSayaCatatTheme
@@ -101,7 +102,9 @@ fun NoteListScreen(
             viewModel.onCreateNote(onCreated = onNoteClick)
         },
         onNoteClick = onNoteClick,
-        onDeleteNote = viewModel::onDeleteNote,
+        onDeleteNote = viewModel::onRequestDeleteNote,
+        onConfirmDeleteNote = viewModel::onConfirmDeleteNote,
+        onDismissDeleteConfirmation = viewModel::onDismissDeleteConfirmation,
         modifier = modifier
     )
 }
@@ -117,6 +120,8 @@ fun NoteListContent(
     onNoteClick: (String) -> Unit,
     onDeleteNote: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onConfirmDeleteNote: () -> Unit = {},
+    onDismissDeleteConfirmation: () -> Unit = {},
     signedInEmail: String? = null,
     syncUiState: SyncUiState = SyncUiState(),
     onSyncNow: () -> Unit = {},
@@ -367,6 +372,18 @@ fun NoteListContent(
             }
         }
     }
+
+    if (uiState.pendingDeleteNoteId != null) {
+        DeleteNoteConfirmationDialog(
+            isGuestMode = uiState.isGuestMode,
+            countdownRemainingMs = uiState.deleteCountdownRemainingMs,
+            countdownTotalMs = uiState.deleteCountdownTotalMs,
+            isConfirmEnabled = uiState.isDeleteConfirmEnabled,
+            isDeleting = uiState.isDeleting,
+            onConfirmDelete = onConfirmDeleteNote,
+            onDismiss = onDismissDeleteConfirmation
+        )
+    }
 }
 
 @Composable
@@ -496,7 +513,7 @@ private fun NoteListCard(
                     Icon(
                         imageVector = Icons.Filled.Delete,
                         contentDescription = stringResource(R.string.cd_delete_note, displayTitle),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        tint = MaterialTheme.colorScheme.error
                     )
                 }
             }

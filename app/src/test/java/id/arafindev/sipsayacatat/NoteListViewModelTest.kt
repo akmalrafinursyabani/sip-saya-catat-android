@@ -16,13 +16,17 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -89,6 +93,53 @@ class NoteListViewModelTest {
         advanceUntilIdle()
         assertEquals(1, viewModel.uiState.value.notes.size)
         assertEquals("Sprint 1 Kickoff", viewModel.uiState.value.notes.first().title)
+
+        collectorJob.cancel()
+    }
+
+    @Test
+    fun requestDeleteFromNoteList_enforces2sCountdownAndSupportsCancelOrConfirm() = runTest(testDispatcher) {
+        val fakeRepo = FakeNoteRepository()
+        val viewModel = NoteListViewModel(noteRepository = fakeRepo)
+
+        val collectorJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.uiState.collect {}
+        }
+
+        val created = fakeRepo.createLocalNote(
+            title = "Home Delete Guard",
+            blocks = listOf(Block("b1", BlockType.BODY, listOf(TextSpan("Safe text"))))
+        )
+        advanceUntilIdle()
+
+        // Request delete -> opens confirmation locked for 2s without deleting immediately
+        viewModel.onRequestDeleteNote(created.id)
+        advanceTimeBy(1_000L)
+        runCurrent()
+        assertEquals(created.id, viewModel.uiState.value.pendingDeleteNoteId)
+        assertFalse(viewModel.uiState.value.isDeleteConfirmEnabled)
+
+        // Premature confirm must be ignored
+        viewModel.onConfirmDeleteNote()
+        runCurrent()
+        assertEquals(1, viewModel.uiState.value.notes.size)
+
+        // Dismiss via Back/Cancel preserves the note
+        viewModel.onDismissDeleteConfirmation()
+        runCurrent()
+        assertNull(viewModel.uiState.value.pendingDeleteNoteId)
+        assertEquals(1, viewModel.uiState.value.notes.size)
+
+        // Reopen and wait full 2s -> confirm soft-deletes the note
+        viewModel.onRequestDeleteNote(created.id)
+        advanceTimeBy(2_000L)
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.isDeleteConfirmEnabled)
+
+        viewModel.onConfirmDeleteNote()
+        advanceUntilIdle()
+        assertNull(viewModel.uiState.value.pendingDeleteNoteId)
+        assertEquals(0, viewModel.uiState.value.notes.size)
 
         collectorJob.cancel()
     }

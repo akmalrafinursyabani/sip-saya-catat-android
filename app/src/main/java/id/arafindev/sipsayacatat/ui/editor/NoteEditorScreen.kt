@@ -70,8 +70,14 @@ fun NoteEditorScreen(
             onNavigateBack()
         }
     }
-    val handleDelete: () -> Unit = remember(viewModel, onNavigateBack) {
-        { viewModel.onDeleteCurrentNote(onDeleted = onNavigateBack) }
+    val handleRequestDelete: () -> Unit = remember(viewModel) {
+        { viewModel.onRequestDeleteNote() }
+    }
+    val handleConfirmDelete: () -> Unit = remember(viewModel, onNavigateBack) {
+        { viewModel.onConfirmDeleteNote(onDeleted = onNavigateBack) }
+    }
+    val handleDismissDelete: () -> Unit = remember(viewModel) {
+        { viewModel.onDismissDeleteConfirmation() }
     }
     val handleSyncMissing: () -> Unit = remember(viewModel, onSyncMissingNote) {
         {
@@ -88,12 +94,14 @@ fun NoteEditorScreen(
         }
     }
 
-    BackHandler(onBack = handleBack)
+    BackHandler(enabled = !uiState.showDeleteConfirmation, onBack = handleBack)
 
     NoteEditorContent(
         uiState = uiState,
         onNavigateBack = handleBack,
-        onDeleteNote = handleDelete,
+        onDeleteNote = handleRequestDelete,
+        onConfirmDeleteNote = handleConfirmDelete,
+        onDismissDeleteConfirmation = handleDismissDelete,
         onTitleChange = viewModel::onTitleChange,
         onDocumentTextChange = viewModel::onDocumentTextChange,
         onDocumentSelectionChange = viewModel::onDocumentSelectionChange,
@@ -119,6 +127,8 @@ fun NoteEditorContent(
     onSelectBlockType: (BlockType) -> Unit,
     onToggleInlineStyle: (InlineStyle) -> Unit,
     modifier: Modifier = Modifier,
+    onConfirmDeleteNote: () -> Unit = {},
+    onDismissDeleteConfirmation: () -> Unit = {},
     signedInEmail: String? = null,
     isSyncing: Boolean = false,
     onSyncCurrentNote: () -> Unit = {},
@@ -240,6 +250,18 @@ fun NoteEditorContent(
             }
         }
     }
+
+    if (uiState.showDeleteConfirmation) {
+        DeleteNoteConfirmationDialog(
+            isGuestMode = uiState.isGuestMode,
+            countdownRemainingMs = uiState.deleteCountdownRemainingMs,
+            countdownTotalMs = uiState.deleteCountdownTotalMs,
+            isConfirmEnabled = uiState.isDeleteConfirmEnabled,
+            isDeleting = uiState.isDeleting,
+            onConfirmDelete = onConfirmDeleteNote,
+            onDismiss = onDismissDeleteConfirmation
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -327,7 +349,7 @@ private fun EditorTopBar(
                     Icon(
                         imageVector = Icons.Filled.Delete,
                         contentDescription = stringResource(R.string.cd_delete_current_note),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        tint = MaterialTheme.colorScheme.error
                     )
                 }
             }
