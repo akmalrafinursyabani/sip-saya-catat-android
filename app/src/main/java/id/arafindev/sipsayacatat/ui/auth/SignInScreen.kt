@@ -42,6 +42,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -184,7 +185,7 @@ fun SignInContent(
             if (uiState.apiError != null) {
                 val copy = uiState.apiError.toLocalizedCopy()
                 FriendlyStateBanner(
-                    title = stringResource(copy.titleRes),
+                    title = copy.titleRes?.let { stringResource(it) },
                     message = stringResource(copy.bodyRes),
                     actionLabel = copy.actionLabelRes?.let { stringResource(it) },
                     onActionClick = copy.actionLabelRes?.let { { onErrorAction(uiState.apiError) } },
@@ -223,17 +224,24 @@ fun SignInContent(
                     PasswordVisualTransformation()
                 },
                 trailingIcon = {
-                    TextButton(
+                    IconButton(
                         onClick = { passwordVisible = !passwordVisible },
-                        modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                        modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                     ) {
-                        Text(
-                            text = if (passwordVisible) {
+                        Icon(
+                            painter = painterResource(
+                                id = if (passwordVisible) {
+                                    R.drawable.ic_visibility_off_24
+                                } else {
+                                    R.drawable.ic_visibility_24
+                                }
+                            ),
+                            contentDescription = if (passwordVisible) {
                                 stringResource(R.string.auth_hide_password)
                             } else {
                                 stringResource(R.string.auth_show_password)
                             },
-                            style = MaterialTheme.typography.labelMedium
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 },

@@ -155,7 +155,7 @@ fun SettingsScreen(
                 if (accountApiError != null) {
                     val copy = accountApiError.toLocalizedCopy()
                     FriendlyStateBanner(
-                        title = stringResource(copy.titleRes),
+                        title = copy.titleRes?.let { stringResource(it) },
                         message = stringResource(copy.bodyRes),
                         actionLabel = copy.actionLabelRes?.let { stringResource(it) },
                         onActionClick = copy.actionLabelRes?.let {

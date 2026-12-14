@@ -7,7 +7,7 @@ import id.arafindev.sipsayacatat.domain.model.ApiFailure
 import id.arafindev.sipsayacatat.domain.model.RecoveryActionType
 
 data class LocalizedApiErrorCopy(
-    @param:StringRes val titleRes: Int,
+    @param:StringRes val titleRes: Int?,
     @param:StringRes val bodyRes: Int,
     @param:StringRes val actionLabelRes: Int? = null
 )
@@ -20,8 +20,7 @@ fun ApiFailure.toLocalizedCopy(): LocalizedApiErrorCopy {
     val (titleRes, bodyRes) = when (kind) {
         ApiErrorKind.OFFLINE -> R.string.api_error_offline_title to R.string.api_error_offline_body
         ApiErrorKind.TIMEOUT -> R.string.api_error_timeout_title to R.string.api_error_timeout_body
-        ApiErrorKind.INVALID_CREDENTIALS ->
-            R.string.api_error_invalid_credentials_title to R.string.api_error_invalid_credentials_body
+        ApiErrorKind.INVALID_CREDENTIALS -> null to R.string.api_error_invalid_credentials_body
         ApiErrorKind.EMAIL_ALREADY_EXISTS ->
             R.string.api_error_email_exists_title to R.string.api_error_email_exists_body
         ApiErrorKind.CONFLICT -> R.string.api_error_conflict_title to R.string.api_error_conflict_body
@@ -34,6 +33,7 @@ fun ApiFailure.toLocalizedCopy(): LocalizedApiErrorCopy {
     }
 
     val actionLabelRes = when {
+        kind == ApiErrorKind.INVALID_CREDENTIALS -> null
         kind == ApiErrorKind.EMAIL_ALREADY_EXISTS -> R.string.action_sign_in_instead
         action == RecoveryActionType.SIGN_IN -> R.string.action_sign_in
         action == RecoveryActionType.SYNC_ACCOUNT -> R.string.action_sync_account

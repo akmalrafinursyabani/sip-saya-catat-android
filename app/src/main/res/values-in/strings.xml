@@ -123,8 +123,7 @@
     <string name="api_error_offline_body">Cek Wi-Fi atau paket datamu lalu ketuk Coba lagi. Tenang aja — semua catatan di perangkat ini tetap aman.</string>
     <string name="api_error_timeout_title">Belum bisa terhubung saat ini</string>
     <string name="api_error_timeout_body">Koneksi ke ruang cloud-mu terasa terlalu lama merespons. Tunggu sebentar lalu ketuk Coba lagi — catatan di perangkat ini tetap aman.</string>
-    <string name="api_error_invalid_credentials_title">Belum berhasil masuk</string>
-    <string name="api_error_invalid_credentials_body">Email atau kata sandinya belum cocok. Coba periksa lagi lalu ulangi ya.</string>
+    <string name="api_error_invalid_credentials_body">Email atau password salah. Silahkan coba lagi.</string>
     <string name="api_error_email_exists_title">Akun sudah terdaftar</string>
     <string name="api_error_email_exists_body">Sepertinya email ini sudah punya akun. Ketuk Masuk saja untuk lanjut!</string>
     <string name="api_error_conflict_title">Data ini sudah ada</string>

@@ -123,8 +123,7 @@
     <string name="api_error_offline_body">Check your Wi-Fi or mobile data, then tap Try again. Don\'t worry — all notes on this device stay safe.</string>
     <string name="api_error_timeout_title">Couldn\'t connect right now</string>
     <string name="api_error_timeout_body">It took a little too long to reach your cloud space. Give it a moment and tap Try again — your notes on this device are completely safe.</string>
-    <string name="api_error_invalid_credentials_title">Couldn\'t sign you in</string>
-    <string name="api_error_invalid_credentials_body">The email or password didn\'t match. Double-check your details and try again.</string>
+    <string name="api_error_invalid_credentials_body">Incorrect email or password. Please try again.</string>
     <string name="api_error_email_exists_title">Account already exists</string>
     <string name="api_error_email_exists_body">Looks like you already have an account with this email. Tap Sign in instead to continue!</string>
     <string name="api_error_conflict_title">This item already exists</string>

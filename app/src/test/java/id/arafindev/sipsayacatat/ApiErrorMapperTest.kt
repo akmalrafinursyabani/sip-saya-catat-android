@@ -11,6 +11,7 @@ import java.net.UnknownHostException
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 import retrofit2.HttpException
 import retrofit2.Response
@@ -45,7 +46,7 @@ class ApiErrorMapperTest {
         )
         val loginFailure = mapper.map(badLogin, ApiRequestContext.LOGIN)
         assertEquals(ApiErrorKind.INVALID_CREDENTIALS, loginFailure.kind)
-        assertEquals(RecoveryActionType.RETRY, loginFailure.action)
+        assertNull(loginFailure.action)
 
         val expired = httpException(
             code = 401,

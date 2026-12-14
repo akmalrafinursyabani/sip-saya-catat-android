@@ -81,10 +81,13 @@ class ApiErrorMapper(moshi: Moshi = MoshiProvider.moshi, private val logger: App
             else -> ApiErrorKind.UNKNOWN
         }
 
-        val resolvedAction = action ?: when (kind) {
-            ApiErrorKind.SESSION_EXPIRED, ApiErrorKind.EMAIL_ALREADY_EXISTS -> RecoveryActionType.SIGN_IN
-            ApiErrorKind.NOT_FOUND -> RecoveryActionType.SYNC_ACCOUNT
-            ApiErrorKind.SERVER_ERROR, ApiErrorKind.UNKNOWN -> RecoveryActionType.RETRY
+        val resolvedAction = when {
+            kind == ApiErrorKind.INVALID_CREDENTIALS -> null
+            action != null -> action
+            kind == ApiErrorKind.SESSION_EXPIRED || kind == ApiErrorKind.EMAIL_ALREADY_EXISTS ->
+                RecoveryActionType.SIGN_IN
+            kind == ApiErrorKind.NOT_FOUND -> RecoveryActionType.SYNC_ACCOUNT
+            kind == ApiErrorKind.SERVER_ERROR || kind == ApiErrorKind.UNKNOWN -> RecoveryActionType.RETRY
             else -> null
         }
 
