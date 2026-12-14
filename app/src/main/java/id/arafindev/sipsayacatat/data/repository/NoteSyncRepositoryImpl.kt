@@ -91,7 +91,7 @@ class NoteSyncRepositoryImpl(
         } catch (ce: CancellationException) {
             throw ce
         } catch (t: Throwable) {
-            val mapped = errorMapper.map(t, ApiRequestContext.SESSION_CHECK)
+            val mapped = errorMapper.map(t, ApiRequestContext.SYNC)
             if (mapped.kind == ApiErrorKind.SESSION_EXPIRED) {
                 logger.w(LogTags.SYNC, "Sync received 401; clearing expired token while keeping local notes safe")
                 sessionStorage.clearSession()

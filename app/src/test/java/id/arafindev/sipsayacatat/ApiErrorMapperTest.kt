@@ -92,6 +92,10 @@ class ApiErrorMapperTest {
         assertEquals(ApiErrorKind.VALIDATION, validationFailure.kind)
         assertEquals("Too short", validationFailure.fieldErrors["password"])
 
+        val syncValidationFailure = mapper.map(validation, ApiRequestContext.SYNC)
+        assertEquals(ApiErrorKind.SYNC_VALIDATION, syncValidationFailure.kind)
+        assertEquals(RecoveryActionType.RETRY, syncValidationFailure.action)
+
         val serverError = httpException(
             code = 500,
             json = """{"error":{"code":"INTERNAL_SERVER_ERROR","message":"Oops"}}"""

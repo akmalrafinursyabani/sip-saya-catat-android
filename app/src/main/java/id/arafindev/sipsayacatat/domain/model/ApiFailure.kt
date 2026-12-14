@@ -27,6 +27,7 @@ enum class ApiErrorKind {
     CONFLICT,
     NOT_FOUND,
     VALIDATION,
+    SYNC_VALIDATION,
     SERVER_ERROR,
     UNKNOWN
 }

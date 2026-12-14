@@ -146,6 +146,8 @@
     <string name="api_error_session_expired_body">Sesimu sedang istirahat sebentar. Masuk lagi ya biar catatanmu tetap sinkron antar perangkat.</string>
     <string name="api_error_validation_title">Ada detail yang perlu dicek</string>
     <string name="api_error_validation_body">Pastikan format email sudah benar dan kata sandi minimal 8 karakter, lalu coba lagi ya.</string>
+    <string name="api_error_sync_validation_title">Sinkronisasi belum selesai</string>
+    <string name="api_error_sync_validation_body">Salah satu catatanmu belum bisa disinkronkan saat ini. Catatan di perangkat ini tetap aman — ketuk Coba lagi sebentar lagi ya.</string>
     <string name="api_error_server_title">Ada sedikit kendala di sisi kami</string>
     <string name="api_error_server_body">Tunggu sebentar lalu ketuk Coba lagi ya. Catatan di perangkat ini tetap aman dan tidak berubah.</string>
     <string name="action_sign_in_instead">Masuk saja</string>

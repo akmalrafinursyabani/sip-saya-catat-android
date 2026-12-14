@@ -146,6 +146,8 @@
     <string name="api_error_session_expired_body">Your session took a little break. Sign in again to keep your notes synced across devices.</string>
     <string name="api_error_validation_title">A few details need a quick look</string>
     <string name="api_error_validation_body">Please check your email format and password (at least 8 characters), then try again.</string>
+    <string name="api_error_sync_validation_title">Couldn\'t finish syncing</string>
+    <string name="api_error_sync_validation_body">One of your notes couldn\'t be synced right now. Your notes on this device are safe — tap Try again in a moment.</string>
     <string name="api_error_server_title">Something hiccuped on our side</string>
     <string name="api_error_server_body">Please wait a moment and tap Try again. Your notes on this device are completely untouched.</string>
     <string name="action_sign_in_instead">Sign in instead</string>
