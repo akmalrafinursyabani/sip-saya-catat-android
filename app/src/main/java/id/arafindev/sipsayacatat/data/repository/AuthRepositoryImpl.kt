@@ -1,6 +1,7 @@
 package id.arafindev.sipsayacatat.data.repository
 
 import id.arafindev.sipsayacatat.data.local.AuthSessionStorage
+import id.arafindev.sipsayacatat.data.local.NoteDao
 import id.arafindev.sipsayacatat.data.remote.ApiErrorMapper
 import id.arafindev.sipsayacatat.data.remote.ApiRequestContext
 import id.arafindev.sipsayacatat.data.remote.AppLogger
@@ -21,6 +22,7 @@ import kotlinx.coroutines.flow.Flow
 class AuthRepositoryImpl(
     private val api: SipSayaCatatApi,
     private val sessionStorage: AuthSessionStorage,
+    private val noteDao: NoteDao? = null,
     private val errorMapper: ApiErrorMapper = ApiErrorMapper(),
     private val logger: AppLogger = NoOpAppLogger
 ) : AuthRepository {
@@ -99,8 +101,11 @@ class AuthRepositoryImpl(
         }
     }
 
+    override suspend fun countUnsyncedNotes(): Int = noteDao?.countUnsyncedNotes() ?: 0
+
     override suspend fun signOut() {
-        logger.d(LogTags.AUTH, "User requested sign-out")
+        logger.d(LogTags.AUTH, "User signing out: clearing synced cloud cache from Room and JWT session")
+        noteDao?.deleteSyncedNotes()
         sessionStorage.clearSession()
     }
 }

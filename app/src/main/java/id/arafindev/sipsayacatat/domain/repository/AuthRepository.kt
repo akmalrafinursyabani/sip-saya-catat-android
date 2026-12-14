@@ -16,5 +16,7 @@ interface AuthRepository {
 
     suspend fun refreshCurrentUser(): AppResult<AuthSession>
 
+    suspend fun countUnsyncedNotes(): Int
+
     suspend fun signOut()
 }

@@ -9,6 +9,7 @@ import id.arafindev.sipsayacatat.data.remote.NoOpAppLogger
 import id.arafindev.sipsayacatat.domain.model.ApiFailure
 import id.arafindev.sipsayacatat.domain.model.AppResult
 import id.arafindev.sipsayacatat.domain.model.AuthSession
+import id.arafindev.sipsayacatat.domain.model.SyncSummary
 import id.arafindev.sipsayacatat.domain.repository.AuthRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -40,6 +41,8 @@ data class AuthUiState(
     val password: String = "",
     val isSubmitting: Boolean = false,
     val isCheckingSession: Boolean = false,
+    val unsyncedSignOutCount: Int? = null,
+    val isSyncingBeforeSignOut: Boolean = false,
     val emailError: AuthFieldError? = null,
     val passwordError: AuthFieldError? = null,
     val apiError: ApiFailure? = null,
@@ -186,16 +189,80 @@ class AuthViewModel(private val authRepository: AuthRepository, private val logg
         }
     }
 
+    fun requestSignOut() {
+        viewModelScope.launch {
+            val unsyncedCount = authRepository.countUnsyncedNotes()
+            if (unsyncedCount > 0) {
+                logger.d(
+                    LogTags.AUTH,
+                    "Sign-out paused: found $unsyncedCount unsynced note(s), prompting user"
+                )
+                _uiState.update {
+                    it.copy(
+                        unsyncedSignOutCount = unsyncedCount,
+                        apiError = null
+                    )
+                }
+            } else {
+                performSignOut()
+            }
+        }
+    }
+
+    fun dismissSignOutWarning() {
+        if (_uiState.value.isSyncingBeforeSignOut) return
+        _uiState.update { it.copy(unsyncedSignOutCount = null) }
+    }
+
+    fun confirmSyncAndSignOut(syncAction: suspend () -> AppResult<SyncSummary>) {
+        if (_uiState.value.isSyncingBeforeSignOut) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSyncingBeforeSignOut = true, apiError = null) }
+            when (val result = syncAction()) {
+                is AppResult.Success -> {
+                    logger.d(LogTags.AUTH, "Pre-sign-out sync succeeded; proceeding with clean sign-out")
+                    performSignOut()
+                }
+                is AppResult.Failure -> {
+                    logger.w(
+                        LogTags.AUTH,
+                        "Pre-sign-out sync failed (kind=${result.error.kind}); keeping user signed in"
+                    )
+                    _uiState.update {
+                        it.copy(
+                            isSyncingBeforeSignOut = false,
+                            unsyncedSignOutCount = null,
+                            apiError = result.error
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    fun confirmSignOutAnyway() {
+        if (_uiState.value.isSyncingBeforeSignOut) return
+        viewModelScope.launch {
+            performSignOut()
+        }
+    }
+
     fun signOut() {
         viewModelScope.launch {
-            authRepository.signOut()
-            _uiState.update {
-                it.copy(
-                    password = "",
-                    apiError = null,
-                    statusMessage = AccountStatusMessage.SIGNED_OUT
-                )
-            }
+            performSignOut()
+        }
+    }
+
+    private suspend fun performSignOut() {
+        authRepository.signOut()
+        _uiState.update {
+            it.copy(
+                password = "",
+                unsyncedSignOutCount = null,
+                isSyncingBeforeSignOut = false,
+                apiError = null,
+                statusMessage = AccountStatusMessage.SIGNED_OUT
+            )
         }
     }
 

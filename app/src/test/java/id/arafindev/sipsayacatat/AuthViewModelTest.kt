@@ -7,6 +7,7 @@ import id.arafindev.sipsayacatat.domain.model.AppResult
 import id.arafindev.sipsayacatat.domain.model.AuthSession
 import id.arafindev.sipsayacatat.domain.model.AuthUser
 import id.arafindev.sipsayacatat.domain.model.RecoveryActionType
+import id.arafindev.sipsayacatat.domain.model.SyncSummary
 import id.arafindev.sipsayacatat.domain.repository.AuthRepository
 import id.arafindev.sipsayacatat.ui.auth.AccountStatusMessage
 import id.arafindev.sipsayacatat.ui.auth.AuthFieldError
@@ -104,21 +105,63 @@ class AuthViewModelTest {
     }
 
     @Test
-    fun `sign out clears session and reports local-first signed out message`() = runTest {
-        val fakeRepo = FakeAuthRepository()
+    fun `requestSignOut signs out immediately when all notes are already synced`() = runTest {
+        val fakeRepo = FakeAuthRepository(unsyncedCount = 0)
         val vm = AuthViewModel(fakeRepo, NoOpAppLogger)
 
-        vm.signOut()
+        vm.requestSignOut()
         advanceUntilIdle()
 
         assertEquals(1, fakeRepo.signOutCalls)
+        assertNull(vm.uiState.value.unsyncedSignOutCount)
+        assertEquals(AccountStatusMessage.SIGNED_OUT, vm.uiState.value.statusMessage)
+    }
+
+    @Test
+    fun `requestSignOut pauses and warns when unsynced notes exist, then syncs before signing out`() = runTest {
+        val fakeRepo = FakeAuthRepository(unsyncedCount = 2)
+        val vm = AuthViewModel(fakeRepo, NoOpAppLogger)
+
+        vm.requestSignOut()
+        advanceUntilIdle()
+
+        assertEquals(0, fakeRepo.signOutCalls)
+        assertEquals(2, vm.uiState.value.unsyncedSignOutCount)
+
+        // Failed offline sync keeps user signed in and surfaces error
+        vm.confirmSyncAndSignOut {
+            AppResult.Failure(ApiFailure(kind = ApiErrorKind.OFFLINE, action = RecoveryActionType.RETRY))
+        }
+        advanceUntilIdle()
+        assertEquals(0, fakeRepo.signOutCalls)
+        assertEquals(ApiErrorKind.OFFLINE, vm.uiState.value.apiError?.kind)
+
+        // Successful sync proceeds cleanly to sign out
+        vm.requestSignOut()
+        advanceUntilIdle()
+        vm.confirmSyncAndSignOut {
+            AppResult.Success(
+                SyncSummary(
+                    pushedCount = 2,
+                    appliedCount = 2,
+                    skippedCount = 0,
+                    pulledCount = 2,
+                    serverTime = "2026-12-14T11:00:00.000Z",
+                    wasInitialSync = false
+                )
+            )
+        }
+        advanceUntilIdle()
+        assertEquals(1, fakeRepo.signOutCalls)
+        assertNull(vm.uiState.value.unsyncedSignOutCount)
         assertEquals(AccountStatusMessage.SIGNED_OUT, vm.uiState.value.statusMessage)
     }
 
     private class FakeAuthRepository(
         private val nextLoginResult: AppResult<AuthSession>? = null,
         private val nextRegisterResult: AppResult<AuthSession>? = null,
-        private val nextRefreshResult: AppResult<AuthSession>? = null
+        private val nextRefreshResult: AppResult<AuthSession>? = null,
+        private val unsyncedCount: Int = 0
     ) : AuthRepository {
 
         private val _session = MutableStateFlow<AuthSession?>(null)
@@ -144,6 +187,8 @@ class AuthViewModelTest {
 
         override suspend fun refreshCurrentUser(): AppResult<AuthSession> =
             nextRefreshResult ?: AppResult.Success(sampleSession("akmal@example.com"))
+
+        override suspend fun countUnsyncedNotes(): Int = unsyncedCount
 
         override suspend fun signOut() {
             signOutCalls++

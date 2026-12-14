@@ -95,6 +95,7 @@ class MainActivity : AppCompatActivity() {
         AuthRepositoryImpl(
             api = api,
             sessionStorage = authSessionStorage,
+            noteDao = database.noteDao(),
             errorMapper = ApiErrorMapper(logger = LogcatAppLogger),
             logger = LogcatAppLogger
         )
@@ -281,8 +282,17 @@ class MainActivity : AppCompatActivity() {
                                 onSyncNow = { syncViewModel.syncNow(showSuccessBanner = true) },
                                 onSignOut = {
                                     syncViewModel.dismissBanner()
-                                    authViewModel.signOut()
-                                }
+                                    authViewModel.requestSignOut()
+                                },
+                                unsyncedSignOutCount = authUiState.unsyncedSignOutCount,
+                                isSyncingBeforeSignOut = authUiState.isSyncingBeforeSignOut,
+                                onSyncAndSignOut = {
+                                    authViewModel.confirmSyncAndSignOut {
+                                        syncViewModel.syncAndAwait(showSuccessBanner = false)
+                                    }
+                                },
+                                onConfirmSignOutAnyway = authViewModel::confirmSignOutAnyway,
+                                onDismissSignOutWarning = authViewModel::dismissSignOutWarning
                             )
                         }
 

@@ -16,6 +16,7 @@ import id.arafindev.sipsayacatat.data.remote.dto.NoteDto
 import id.arafindev.sipsayacatat.data.remote.dto.RegisterRequestDto
 import id.arafindev.sipsayacatat.data.remote.dto.SyncRequestDto
 import id.arafindev.sipsayacatat.data.remote.dto.SyncResponseDto
+import id.arafindev.sipsayacatat.data.repository.AuthRepositoryImpl
 import id.arafindev.sipsayacatat.data.repository.NoteSyncRepositoryImpl
 import id.arafindev.sipsayacatat.domain.model.ApiErrorKind
 import id.arafindev.sipsayacatat.domain.model.AppResult
@@ -208,6 +209,37 @@ class NoteSyncRepositoryTest {
         assertEquals("Keep Me Safe", dao.raw("safe-note")?.title)
     }
 
+    @Test
+    fun `signOut clears synced cloud notes to prevent cross-account leaks while keeping unsynced drafts`() = runTest {
+        val dao = InMemoryNoteDao()
+        dao.upsertNote(
+            sampleEntity("email1-synced", "Email 1 Cloud Note", "2026-12-14T08:00:00.000Z", SyncStatus.SYNCED)
+        )
+        dao.upsertNote(
+            sampleEntity("local-draft", "Unsynced Local Draft", "2026-12-14T08:05:00.000Z", SyncStatus.PENDING_SYNC)
+        )
+        val storage = InMemorySessionStorage(
+            initialSession = AuthSession(
+                token = "jwt-email1",
+                user = AuthUser("u1", "email1@example.com", "2026-12-14T00:00:00.000Z"),
+                lastSyncedAt = "2026-12-14T08:00:00.000Z"
+            )
+        )
+        val authRepo = AuthRepositoryImpl(
+            api = FakeSyncApi { error("unused") },
+            sessionStorage = storage,
+            noteDao = dao,
+            logger = NoOpAppLogger
+        )
+
+        assertEquals(1, authRepo.countUnsyncedNotes())
+        authRepo.signOut()
+
+        assertNull(storage.getSession())
+        assertNull(dao.raw("email1-synced"))
+        assertEquals("Unsynced Local Draft", dao.raw("local-draft")?.title)
+    }
+
     private fun sampleEntity(id: String, title: String, updatedAt: String, syncStatus: SyncStatus) = NoteEntity(
         id = id,
         title = title,
@@ -261,6 +293,14 @@ class NoteSyncRepositoryTest {
         override suspend fun getAllNotesIncludingDeleted(): List<NoteEntity> = store.value.values.toList()
 
         override suspend fun getNotesByIds(ids: List<String>): List<NoteEntity> = ids.mapNotNull { store.value[it] }
+
+        override suspend fun countUnsyncedNotes(): Int = store.value.values.count {
+            it.syncStatus == SyncStatus.LOCAL_ONLY || it.syncStatus == SyncStatus.PENDING_SYNC
+        }
+
+        override suspend fun deleteSyncedNotes() {
+            store.value = store.value.filterValues { it.syncStatus != SyncStatus.SYNCED }
+        }
     }
 
     private class InMemorySessionStorage(initialSession: AuthSession? = null) : AuthSessionStorage {

@@ -102,7 +102,12 @@
     <string name="settings_sync_checking">Memeriksa koneksi akunmu…</string>
     <string name="settings_sync_verified_message">Aman! Akunmu terhubung dan siap disinkronkan.</string>
     <string name="settings_sync_sign_out">Keluar</string>
-    <string name="settings_sync_signed_out_message">Kamu kembali ke mode lokal. Semua catatan di perangkat ini tetap aman.</string>
+    <string name="settings_sync_signed_out_message">Kamu sudah keluar. Catatan yang sudah sinkron tetap aman tersimpan di akunmu dan akan muncul lagi saat kamu masuk kembali.</string>
+    <string name="sign_out_unsynced_title">Ada catatan belum tersinkron</string>
+    <string name="sign_out_unsynced_body">Ada %1$d catatan yang belum tersinkron ke akunmu. Sinkronkan dulu biar catatan tetap terhubung ke akun ini, atau tetap keluar agar catatan tetap tersimpan di perangkat ini saja.</string>
+    <string name="action_sync_and_sign_out">Sinkronkan &amp; keluar</string>
+    <string name="action_sign_out_anyway">Tetap keluar</string>
+    <string name="action_cancel">Batal</string>
 
     <!-- Sign In / Create Account Screen -->
     <string name="auth_title_sign_in">Masuk untuk sinkronisasi</string>

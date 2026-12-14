@@ -42,4 +42,10 @@ interface NoteDao {
 
     @Query("SELECT * FROM notes WHERE id IN (:ids)")
     suspend fun getNotesByIds(ids: List<String>): List<NoteEntity>
+
+    @Query("SELECT COUNT(*) FROM notes WHERE syncStatus IN ('LOCAL_ONLY', 'PENDING_SYNC')")
+    suspend fun countUnsyncedNotes(): Int
+
+    @Query("DELETE FROM notes WHERE syncStatus = 'SYNCED'")
+    suspend fun deleteSyncedNotes()
 }
