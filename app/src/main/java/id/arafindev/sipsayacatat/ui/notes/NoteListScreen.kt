@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -34,6 +36,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -41,6 +44,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -58,25 +62,37 @@ import id.arafindev.sipsayacatat.domain.model.BlockType
 import id.arafindev.sipsayacatat.domain.model.InlineStyle
 import id.arafindev.sipsayacatat.domain.model.Note
 import id.arafindev.sipsayacatat.domain.model.NoteSortOrder
+import id.arafindev.sipsayacatat.domain.model.RecoveryActionType
 import id.arafindev.sipsayacatat.domain.model.SyncStatus
 import id.arafindev.sipsayacatat.domain.model.TextSpan
 import id.arafindev.sipsayacatat.domain.search.HighlightRange
 import id.arafindev.sipsayacatat.domain.search.SearchHighlighter
 import id.arafindev.sipsayacatat.domain.util.NoteDateFormatter
+import id.arafindev.sipsayacatat.ui.components.FriendlyStateBanner
+import id.arafindev.sipsayacatat.ui.components.toLocalizedCopy
+import id.arafindev.sipsayacatat.ui.sync.SyncBannerType
+import id.arafindev.sipsayacatat.ui.sync.SyncUiState
 import id.arafindev.sipsayacatat.ui.theme.SipSayaCatatTheme
 
 @Composable
 fun NoteListScreen(
     viewModel: NoteListViewModel,
     currentLanguageTag: String,
+    isSignedIn: Boolean,
+    syncUiState: SyncUiState,
+    onSyncNow: () -> Unit,
+    onOpenSignIn: () -> Unit,
     onNoteClick: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     NoteListContent(
-        uiState = uiState,
+        uiState = uiState.copy(isGuestMode = !isSignedIn),
         currentLanguageTag = currentLanguageTag,
+        syncUiState = syncUiState,
+        onSyncNow = onSyncNow,
+        onOpenSignIn = onOpenSignIn,
         onSearchQueryChange = viewModel::onSearchQueryChange,
         onSortOrderChange = viewModel::onSortOrderChange,
         onCreateNote = {
@@ -98,7 +114,10 @@ fun NoteListContent(
     onCreateNote: () -> Unit,
     onNoteClick: (String) -> Unit,
     onDeleteNote: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    syncUiState: SyncUiState = SyncUiState(),
+    onSyncNow: () -> Unit = {},
+    onOpenSignIn: () -> Unit = {}
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -115,6 +134,29 @@ fun NoteListContent(
                         style = MaterialTheme.typography.titleLarge,
                         modifier = Modifier.semantics { heading() }
                     )
+                },
+                actions = {
+                    if (!uiState.isGuestMode) {
+                        IconButton(
+                            onClick = onSyncNow,
+                            enabled = !syncUiState.isSyncing,
+                            modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                        ) {
+                            if (syncUiState.isSyncing) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(20.dp),
+                                    strokeWidth = 2.dp,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            } else {
+                                Icon(
+                                    painter = painterResource(id = R.drawable.ic_sync_24),
+                                    contentDescription = stringResource(R.string.cd_sync_notes),
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
+                    }
                 }
             )
         },
@@ -153,8 +195,83 @@ fun NoteListContent(
                     shape = RoundedCornerShape(12.dp),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                 ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 14.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = stringResource(R.string.status_guest_mode),
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextButton(
+                            onClick = onOpenSignIn,
+                            modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.status_guest_mode_cta),
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                        }
+                    }
+                }
+            } else if (syncUiState.syncError != null) {
+                val copy = syncUiState.syncError.toLocalizedCopy()
+                FriendlyStateBanner(
+                    title = copy.titleRes?.let { stringResource(it) },
+                    message = stringResource(copy.bodyRes),
+                    actionLabel = copy.actionLabelRes?.let { stringResource(it) },
+                    onActionClick = copy.actionLabelRes?.let {
+                        {
+                            when (syncUiState.syncError.action) {
+                                RecoveryActionType.SIGN_IN -> onOpenSignIn()
+                                else -> onSyncNow()
+                            }
+                        }
+                    },
+                    isError = true
+                )
+            } else if (syncUiState.isSyncing) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text(
+                            text = stringResource(R.string.status_sync_in_progress),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                }
+            } else if (syncUiState.bannerType != null) {
+                val messageRes = when (syncUiState.bannerType) {
+                    SyncBannerType.INITIAL_UPLOAD_COMPLETE -> R.string.status_sync_initial_upload
+                    SyncBannerType.ALL_CAUGHT_UP -> R.string.status_sync_success
+                }
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                ) {
                     Text(
-                        text = stringResource(R.string.status_guest_mode),
+                        text = stringResource(messageRes),
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
                     )

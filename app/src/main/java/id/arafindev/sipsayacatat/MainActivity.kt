@@ -17,11 +17,16 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.core.os.LocaleListCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -39,6 +44,7 @@ import id.arafindev.sipsayacatat.data.remote.LogcatAppLogger
 import id.arafindev.sipsayacatat.data.remote.NetworkClientFactory
 import id.arafindev.sipsayacatat.data.repository.AuthRepositoryImpl
 import id.arafindev.sipsayacatat.data.repository.NoteRepositoryImpl
+import id.arafindev.sipsayacatat.data.repository.NoteSyncRepositoryImpl
 import id.arafindev.sipsayacatat.domain.model.ThemeMode
 import id.arafindev.sipsayacatat.ui.auth.AuthViewModel
 import id.arafindev.sipsayacatat.ui.auth.SignInScreen
@@ -47,14 +53,24 @@ import id.arafindev.sipsayacatat.ui.editor.NoteEditorViewModel
 import id.arafindev.sipsayacatat.ui.notes.NoteListScreen
 import id.arafindev.sipsayacatat.ui.notes.NoteListViewModel
 import id.arafindev.sipsayacatat.ui.settings.SettingsScreen
+import id.arafindev.sipsayacatat.ui.sync.SyncViewModel
 import id.arafindev.sipsayacatat.ui.theme.SipSayaCatatTheme
 import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
 
+    private var onLocalNoteMutatedCallback: (() -> Unit)? = null
+
+    private val database by lazy {
+        AppDatabase.getInstance(applicationContext)
+    }
+
     private val noteRepository by lazy {
-        val db = AppDatabase.getInstance(applicationContext)
-        NoteRepositoryImpl(noteDao = db.noteDao())
+        NoteRepositoryImpl(
+            noteDao = database.noteDao(),
+            isSignedIn = { authSessionStorage.currentTokenOrNull() != null },
+            onLocalChange = { onLocalNoteMutatedCallback?.invoke() }
+        )
     }
 
     private val appPreferences by lazy {
@@ -84,6 +100,16 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
+    private val noteSyncRepository by lazy {
+        NoteSyncRepositoryImpl(
+            noteDao = database.noteDao(),
+            api = api,
+            sessionStorage = authSessionStorage,
+            errorMapper = ApiErrorMapper(logger = LogcatAppLogger),
+            logger = LogcatAppLogger
+        )
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -97,8 +123,35 @@ class MainActivity : AppCompatActivity() {
                     logger = LogcatAppLogger
                 )
             )
+            val syncViewModel: SyncViewModel = viewModel(
+                factory = SyncViewModel.Factory(
+                    syncRepository = noteSyncRepository,
+                    logger = LogcatAppLogger
+                )
+            )
             val authSession by authViewModel.session.collectAsStateWithLifecycle()
             val authUiState by authViewModel.uiState.collectAsStateWithLifecycle()
+            val syncUiState by syncViewModel.uiState.collectAsStateWithLifecycle()
+
+            DisposableEffect(syncViewModel) {
+                onLocalNoteMutatedCallback = { syncViewModel.onLocalNoteMutated() }
+                onDispose { onLocalNoteMutatedCallback = null }
+            }
+
+            LaunchedEffect(authSession?.user?.id, authSession?.lastSyncedAt) {
+                syncViewModel.onSessionChanged(authSession)
+            }
+
+            val lifecycleOwner = LocalLifecycleOwner.current
+            DisposableEffect(lifecycleOwner, syncViewModel) {
+                val observer = LifecycleEventObserver { _, event ->
+                    if (event == Lifecycle.Event.ON_RESUME) {
+                        syncViewModel.onAppResumed()
+                    }
+                }
+                lifecycleOwner.lifecycle.addObserver(observer)
+                onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+            }
             val useDarkTheme = when (themeMode) {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
                 ThemeMode.LIGHT -> false
@@ -194,6 +247,13 @@ class MainActivity : AppCompatActivity() {
                             NoteListScreen(
                                 viewModel = noteListViewModel,
                                 currentLanguageTag = currentTag,
+                                isSignedIn = authSession != null,
+                                syncUiState = syncUiState,
+                                onSyncNow = { syncViewModel.syncNow(showSuccessBanner = true) },
+                                onOpenSignIn = {
+                                    authViewModel.clearFeedback()
+                                    navController.navigate(ROUTE_SIGN_IN)
+                                },
                                 onNoteClick = { noteId ->
                                     navController.navigate("editor/$noteId")
                                 }
@@ -205,7 +265,7 @@ class MainActivity : AppCompatActivity() {
                                 themeMode = themeMode,
                                 currentLanguageTag = currentTag,
                                 authSession = authSession,
-                                isCheckingSession = authUiState.isCheckingSession,
+                                syncUiState = syncUiState,
                                 accountStatusMessage = authUiState.statusMessage,
                                 accountApiError = authUiState.apiError,
                                 onSelectThemeMode = { mode ->
@@ -218,8 +278,11 @@ class MainActivity : AppCompatActivity() {
                                     authViewModel.clearFeedback()
                                     navController.navigate(ROUTE_SIGN_IN)
                                 },
-                                onVerifySession = authViewModel::verifySession,
-                                onSignOut = authViewModel::signOut
+                                onSyncNow = { syncViewModel.syncNow(showSuccessBanner = true) },
+                                onSignOut = {
+                                    syncViewModel.dismissBanner()
+                                    authViewModel.signOut()
+                                }
                             )
                         }
 
@@ -240,12 +303,18 @@ class MainActivity : AppCompatActivity() {
                                 key = "editor_$noteId",
                                 factory = NoteEditorViewModel.Factory(
                                     noteId = noteId,
-                                    noteRepository = noteRepository
+                                    noteRepository = noteRepository,
+                                    isGuestMode = authSession == null
                                 )
                             )
                             NoteEditorScreen(
                                 viewModel = editorViewModel,
-                                onNavigateBack = { navController.popBackStack() }
+                                onNavigateBack = { navController.popBackStack() },
+                                onSyncMissingNote = { syncViewModel.syncAndAwait(showSuccessBanner = false) },
+                                onOpenSignIn = {
+                                    authViewModel.clearFeedback()
+                                    navController.navigate(ROUTE_SIGN_IN)
+                                }
                             )
                         }
                     }

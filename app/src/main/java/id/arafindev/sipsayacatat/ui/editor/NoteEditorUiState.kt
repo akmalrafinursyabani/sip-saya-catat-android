@@ -14,6 +14,8 @@ enum class EditorSaveStatus {
 data class NoteEditorUiState(
     val isLoading: Boolean = true,
     val isMissingOnDevice: Boolean = false,
+    val isSyncingMissingNote: Boolean = false,
+    val hasAttemptedCloudSync: Boolean = false,
     val noteId: String = "",
     val title: String = "",
     val blocks: List<Block> = emptyList(),

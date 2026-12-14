@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.map
 class NoteRepositoryImpl(
     private val noteDao: NoteDao,
     private val isSignedIn: () -> Boolean = { false },
+    private val onLocalChange: () -> Unit = {},
     private val nowProvider: () -> String = { Instant.now().toString() },
     private val idProvider: () -> String = { UUID.randomUUID().toString() }
 ) : NoteRepository {
@@ -43,6 +44,7 @@ class NoteRepositoryImpl(
             syncStatus = nextDirtySyncStatus()
         )
         noteDao.upsertNote(note.toEntity())
+        onLocalChange()
         return note
     }
 
@@ -53,6 +55,7 @@ class NoteRepositoryImpl(
             syncStatus = nextDirtySyncStatus()
         )
         noteDao.upsertNote(updated.toEntity())
+        onLocalChange()
     }
 
     override suspend fun softDeleteNote(id: String) {
@@ -61,6 +64,7 @@ class NoteRepositoryImpl(
             deletedAt = nowProvider(),
             syncStatus = nextDirtySyncStatus()
         )
+        onLocalChange()
     }
 
     private fun nextDirtySyncStatus(): SyncStatus = if (isSignedIn()) SyncStatus.PENDING_SYNC else SyncStatus.LOCAL_ONLY

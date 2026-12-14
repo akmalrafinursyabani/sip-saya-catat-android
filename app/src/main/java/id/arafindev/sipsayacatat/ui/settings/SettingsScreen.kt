@@ -41,9 +41,12 @@ import id.arafindev.sipsayacatat.domain.model.AuthSession
 import id.arafindev.sipsayacatat.domain.model.AuthUser
 import id.arafindev.sipsayacatat.domain.model.RecoveryActionType
 import id.arafindev.sipsayacatat.domain.model.ThemeMode
+import id.arafindev.sipsayacatat.domain.util.NoteDateFormatter
 import id.arafindev.sipsayacatat.ui.auth.AccountStatusMessage
 import id.arafindev.sipsayacatat.ui.components.FriendlyStateBanner
 import id.arafindev.sipsayacatat.ui.components.toLocalizedCopy
+import id.arafindev.sipsayacatat.ui.sync.SyncBannerType
+import id.arafindev.sipsayacatat.ui.sync.SyncUiState
 import id.arafindev.sipsayacatat.ui.theme.SipSayaCatatTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -52,13 +55,13 @@ fun SettingsScreen(
     themeMode: ThemeMode,
     currentLanguageTag: String,
     authSession: AuthSession?,
-    isCheckingSession: Boolean,
+    syncUiState: SyncUiState,
     accountStatusMessage: AccountStatusMessage?,
     accountApiError: ApiFailure?,
     onSelectThemeMode: (ThemeMode) -> Unit,
     onSelectLanguage: (String) -> Unit,
     onOpenSignIn: () -> Unit,
-    onVerifySession: () -> Unit,
+    onSyncNow: () -> Unit,
     onSignOut: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -152,22 +155,29 @@ fun SettingsScreen(
                     stringResource(R.string.settings_sync_guest_body)
                 }
             ) {
-                if (accountApiError != null) {
-                    val copy = accountApiError.toLocalizedCopy()
+                val activeError = syncUiState.syncError ?: accountApiError
+                if (activeError != null) {
+                    val copy = activeError.toLocalizedCopy()
                     FriendlyStateBanner(
                         title = copy.titleRes?.let { stringResource(it) },
                         message = stringResource(copy.bodyRes),
                         actionLabel = copy.actionLabelRes?.let { stringResource(it) },
                         onActionClick = copy.actionLabelRes?.let {
                             {
-                                when (accountApiError.action) {
+                                when (activeError.action) {
                                     RecoveryActionType.SIGN_IN -> onOpenSignIn()
-                                    else -> onVerifySession()
+                                    else -> onSyncNow()
                                 }
                             }
                         },
                         isError = true
                     )
+                } else if (syncUiState.bannerType != null) {
+                    val syncMessageRes = when (syncUiState.bannerType) {
+                        SyncBannerType.INITIAL_UPLOAD_COMPLETE -> R.string.status_sync_initial_upload
+                        SyncBannerType.ALL_CAUGHT_UP -> R.string.status_sync_success
+                    }
+                    FriendlyStateBanner(message = stringResource(syncMessageRes))
                 } else if (accountStatusMessage != null) {
                     val statusRes = when (accountStatusMessage) {
                         AccountStatusMessage.SESSION_VERIFIED -> R.string.settings_sync_verified_message
@@ -194,8 +204,17 @@ fun SettingsScreen(
                         )
                     }
                 } else {
+                    val lastSyncedRaw = syncUiState.lastSyncedAt ?: authSession.lastSyncedAt
+                    val syncSubtitle = if (lastSyncedRaw != null) {
+                        stringResource(
+                            R.string.settings_sync_last_synced,
+                            NoteDateFormatter.format(lastSyncedRaw, currentLanguageTag)
+                        )
+                    } else {
+                        stringResource(R.string.settings_sync_not_synced_yet)
+                    }
                     Text(
-                        text = stringResource(R.string.settings_sync_signed_in_body),
+                        text = syncSubtitle,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -204,8 +223,8 @@ fun SettingsScreen(
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Button(
-                            onClick = onVerifySession,
-                            enabled = !isCheckingSession,
+                            onClick = onSyncNow,
+                            enabled = !syncUiState.isSyncing,
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = MaterialTheme.colorScheme.primary,
                                 contentColor = MaterialTheme.colorScheme.onPrimary
@@ -215,7 +234,7 @@ fun SettingsScreen(
                                 .weight(1f)
                                 .defaultMinSize(minHeight = 48.dp)
                         ) {
-                            if (isCheckingSession) {
+                            if (syncUiState.isSyncing) {
                                 CircularProgressIndicator(
                                     modifier = Modifier.size(18.dp),
                                     strokeWidth = 2.dp,
@@ -223,19 +242,19 @@ fun SettingsScreen(
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = stringResource(R.string.settings_sync_checking),
+                                    text = stringResource(R.string.status_sync_in_progress),
                                     style = MaterialTheme.typography.labelLarge
                                 )
                             } else {
                                 Text(
-                                    text = stringResource(R.string.settings_sync_verify_action),
+                                    text = stringResource(R.string.action_sync_now),
                                     style = MaterialTheme.typography.labelLarge
                                 )
                             }
                         }
                         OutlinedButton(
                             onClick = onSignOut,
-                            enabled = !isCheckingSession,
+                            enabled = !syncUiState.isSyncing,
                             shape = RoundedCornerShape(14.dp),
                             modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                         ) {
@@ -316,13 +335,13 @@ private fun SettingsLightPreview() {
             themeMode = ThemeMode.SYSTEM,
             currentLanguageTag = "en",
             authSession = null,
-            isCheckingSession = false,
+            syncUiState = SyncUiState(),
             accountStatusMessage = null,
             accountApiError = null,
             onSelectThemeMode = {},
             onSelectLanguage = {},
             onOpenSignIn = {},
-            onVerifySession = {},
+            onSyncNow = {},
             onSignOut = {}
         )
     }
@@ -341,15 +360,19 @@ private fun SettingsDarkPreview() {
                     id = "user-1",
                     email = "akmal@example.com",
                     createdAt = "2026-12-14T00:00:00.000Z"
-                )
+                ),
+                lastSyncedAt = "2026-12-14T09:00:00.000Z"
             ),
-            isCheckingSession = false,
-            accountStatusMessage = AccountStatusMessage.SESSION_VERIFIED,
+            syncUiState = SyncUiState(
+                lastSyncedAt = "2026-12-14T09:00:00.000Z",
+                bannerType = SyncBannerType.ALL_CAUGHT_UP
+            ),
+            accountStatusMessage = null,
             accountApiError = null,
             onSelectThemeMode = {},
             onSelectLanguage = {},
             onOpenSignIn = {},
-            onVerifySession = {},
+            onSyncNow = {},
             onSignOut = {}
         )
     }

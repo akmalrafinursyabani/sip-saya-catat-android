@@ -39,8 +39,15 @@
 
     <!-- Warm Notion-Style Status, Empty & Error Messages -->
     <string name="status_guest_mode">Mode lokal — langsung tersimpan aman di perangkat ini.</string>
+    <string name="status_guest_mode_cta">Masuk untuk sinkron</string>
     <string name="status_offline_saved">Tersimpan di perangkat ini — akan disinkronkan saat kamu online lagi.</string>
+    <string name="status_sync_in_progress">Menyinkronkan catatanmu…</string>
     <string name="status_sync_success">Semua sudah rapi! Catatanmu tersinkronisasi di semua perangkat.</string>
+    <string name="status_sync_initial_upload">Selamat datang! Catatan lokalmu sudah dicadangkan dan tersinkron antar perangkat.</string>
+    <string name="action_sync_now">Sinkronkan sekarang</string>
+    <string name="cd_sync_notes">Sinkronkan catatan di akun ini</string>
+    <string name="settings_sync_last_synced">Terakhir sinkron: %1$s</string>
+    <string name="settings_sync_not_synced_yet">Siap untuk sinkronisasi pertama.</string>
 
     <string name="empty_notes_title">Halaman baru siap diisi</string>
     <string name="empty_notes_body">Mulai tulis catatan rapat pertamamu di sini — tanpa perlu buat akun dulu.</string>

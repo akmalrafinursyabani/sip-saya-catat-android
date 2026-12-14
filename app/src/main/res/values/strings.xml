@@ -39,8 +39,15 @@
 
     <!-- Warm Notion-Style Status, Empty & Error Messages -->
     <string name="status_guest_mode">Local-first mode — saved right on this device.</string>
+    <string name="status_guest_mode_cta">Sign in to sync</string>
     <string name="status_offline_saved">Saved on this device — we\'ll sync it once you\'re back online.</string>
+    <string name="status_sync_in_progress">Syncing your notes…</string>
     <string name="status_sync_success">All caught up! Your notes are synced across devices.</string>
+    <string name="status_sync_initial_upload">Welcome! Your local notes are backed up and synced across devices.</string>
+    <string name="action_sync_now">Sync now</string>
+    <string name="cd_sync_notes">Sync notes across this account</string>
+    <string name="settings_sync_last_synced">Last synced: %1$s</string>
+    <string name="settings_sync_not_synced_yet">Ready for your first sync.</string>
 
     <string name="empty_notes_title">A fresh page awaits</string>
     <string name="empty_notes_body">Start writing your first meeting note right here — no account needed.</string>

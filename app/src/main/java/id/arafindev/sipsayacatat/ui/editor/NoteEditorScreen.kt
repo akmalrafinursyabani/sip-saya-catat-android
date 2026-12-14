@@ -50,7 +50,13 @@ import id.arafindev.sipsayacatat.ui.components.FriendlyStateBanner
 import id.arafindev.sipsayacatat.ui.theme.SipSayaCatatTheme
 
 @Composable
-fun NoteEditorScreen(viewModel: NoteEditorViewModel, onNavigateBack: () -> Unit, modifier: Modifier = Modifier) {
+fun NoteEditorScreen(
+    viewModel: NoteEditorViewModel,
+    onNavigateBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    onSyncMissingNote: (suspend () -> Unit)? = null,
+    onOpenSignIn: () -> Unit = {}
+) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     val handleBack: () -> Unit = remember(viewModel, onNavigateBack) {
@@ -61,6 +67,13 @@ fun NoteEditorScreen(viewModel: NoteEditorViewModel, onNavigateBack: () -> Unit,
     }
     val handleDelete: () -> Unit = remember(viewModel, onNavigateBack) {
         { viewModel.onDeleteCurrentNote(onDeleted = onNavigateBack) }
+    }
+    val handleSyncMissing: () -> Unit = remember(viewModel, onSyncMissingNote) {
+        {
+            if (onSyncMissingNote != null) {
+                viewModel.onSyncMissingNote(onSyncMissingNote)
+            }
+        }
     }
 
     BackHandler(onBack = handleBack)
@@ -74,6 +87,8 @@ fun NoteEditorScreen(viewModel: NoteEditorViewModel, onNavigateBack: () -> Unit,
         onDocumentSelectionChange = viewModel::onDocumentSelectionChange,
         onSelectBlockType = viewModel::onChangeBlockType,
         onToggleInlineStyle = viewModel::onToggleInlineStyle,
+        onSyncMissingNote = handleSyncMissing,
+        onOpenSignIn = onOpenSignIn,
         modifier = modifier
     )
 }
@@ -88,7 +103,9 @@ fun NoteEditorContent(
     onDocumentSelectionChange: (start: Int, end: Int) -> Unit,
     onSelectBlockType: (BlockType) -> Unit,
     onToggleInlineStyle: (InlineStyle) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onSyncMissingNote: () -> Unit = {},
+    onOpenSignIn: () -> Unit = {}
 ) {
     val showEditorChrome = !uiState.isLoading && !uiState.isMissingOnDevice
 
@@ -127,10 +144,27 @@ fun NoteEditorContent(
             }
 
             uiState.isMissingOnDevice -> {
-                val missingMessage = if (uiState.isGuestMode) {
-                    stringResource(R.string.error_note_missing_device_guest)
-                } else {
-                    stringResource(R.string.error_note_missing_device_signed_in)
+                val (missingMessage, actionLabel, onAction) = when {
+                    uiState.isSyncingMissingNote -> Triple(
+                        stringResource(R.string.status_sync_in_progress),
+                        null,
+                        null
+                    )
+                    uiState.isGuestMode -> Triple(
+                        stringResource(R.string.error_note_missing_device_guest),
+                        stringResource(R.string.action_sign_in_to_sync),
+                        onOpenSignIn
+                    )
+                    !uiState.hasAttemptedCloudSync -> Triple(
+                        stringResource(R.string.error_note_missing_device_signed_in),
+                        stringResource(R.string.action_sync_account),
+                        onSyncMissingNote
+                    )
+                    else -> Triple(
+                        stringResource(R.string.error_note_missing_everywhere),
+                        stringResource(R.string.action_back_to_notes),
+                        onNavigateBack
+                    )
                 }
                 Box(
                     modifier = Modifier
@@ -140,8 +174,9 @@ fun NoteEditorContent(
                 ) {
                     FriendlyStateBanner(
                         message = missingMessage,
-                        actionLabel = stringResource(R.string.action_back_to_notes),
-                        onActionClick = onNavigateBack
+                        actionLabel = actionLabel,
+                        onActionClick = onAction,
+                        isError = uiState.hasAttemptedCloudSync && !uiState.isGuestMode
                     )
                 }
             }
