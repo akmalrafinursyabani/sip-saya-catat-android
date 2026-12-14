@@ -33,8 +33,15 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import id.arafindev.sipsayacatat.data.local.AppDatabase
 import id.arafindev.sipsayacatat.data.local.AppPreferences
+import id.arafindev.sipsayacatat.data.local.DataStoreAuthSessionStorage
+import id.arafindev.sipsayacatat.data.remote.ApiErrorMapper
+import id.arafindev.sipsayacatat.data.remote.LogcatAppLogger
+import id.arafindev.sipsayacatat.data.remote.NetworkClientFactory
+import id.arafindev.sipsayacatat.data.repository.AuthRepositoryImpl
 import id.arafindev.sipsayacatat.data.repository.NoteRepositoryImpl
 import id.arafindev.sipsayacatat.domain.model.ThemeMode
+import id.arafindev.sipsayacatat.ui.auth.AuthViewModel
+import id.arafindev.sipsayacatat.ui.auth.SignInScreen
 import id.arafindev.sipsayacatat.ui.editor.NoteEditorScreen
 import id.arafindev.sipsayacatat.ui.editor.NoteEditorViewModel
 import id.arafindev.sipsayacatat.ui.notes.NoteListScreen
@@ -54,6 +61,29 @@ class MainActivity : AppCompatActivity() {
         AppPreferences(applicationContext)
     }
 
+    private val authSessionStorage by lazy {
+        DataStoreAuthSessionStorage(
+            context = applicationContext,
+            logger = LogcatAppLogger
+        )
+    }
+
+    private val api by lazy {
+        NetworkClientFactory.createApi(
+            tokenProvider = { authSessionStorage.currentTokenOrNull() },
+            logger = LogcatAppLogger
+        )
+    }
+
+    private val authRepository by lazy {
+        AuthRepositoryImpl(
+            api = api,
+            sessionStorage = authSessionStorage,
+            errorMapper = ApiErrorMapper(logger = LogcatAppLogger),
+            logger = LogcatAppLogger
+        )
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -61,6 +91,14 @@ class MainActivity : AppCompatActivity() {
             val themeMode by appPreferences.themeMode.collectAsStateWithLifecycle(
                 initialValue = ThemeMode.SYSTEM
             )
+            val authViewModel: AuthViewModel = viewModel(
+                factory = AuthViewModel.Factory(
+                    authRepository = authRepository,
+                    logger = LogcatAppLogger
+                )
+            )
+            val authSession by authViewModel.session.collectAsStateWithLifecycle()
+            val authUiState by authViewModel.uiState.collectAsStateWithLifecycle()
             val useDarkTheme = when (themeMode) {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
                 ThemeMode.LIGHT -> false
@@ -166,12 +204,30 @@ class MainActivity : AppCompatActivity() {
                             SettingsScreen(
                                 themeMode = themeMode,
                                 currentLanguageTag = currentTag,
+                                authSession = authSession,
+                                isCheckingSession = authUiState.isCheckingSession,
+                                accountStatusMessage = authUiState.statusMessage,
+                                accountApiError = authUiState.apiError,
                                 onSelectThemeMode = { mode ->
                                     scope.launch { appPreferences.setThemeMode(mode) }
                                 },
                                 onSelectLanguage = { tag ->
                                     applyLanguage(tag)
-                                }
+                                },
+                                onOpenSignIn = {
+                                    authViewModel.clearFeedback()
+                                    navController.navigate(ROUTE_SIGN_IN)
+                                },
+                                onVerifySession = authViewModel::verifySession,
+                                onSignOut = authViewModel::signOut
+                            )
+                        }
+
+                        composable(route = ROUTE_SIGN_IN) {
+                            SignInScreen(
+                                viewModel = authViewModel,
+                                onNavigateBack = { navController.popBackStack() },
+                                onAuthSuccess = { navController.popBackStack() }
                             )
                         }
 
@@ -215,6 +271,7 @@ class MainActivity : AppCompatActivity() {
     companion object {
         private const val ROUTE_NOTE_LIST = "notes"
         private const val ROUTE_SETTINGS = "settings"
+        private const val ROUTE_SIGN_IN = "sign_in"
         private const val ARG_NOTE_ID = "noteId"
         private const val ROUTE_NOTE_EDITOR = "editor/{$ARG_NOTE_ID}"
     }

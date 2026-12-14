@@ -4,21 +4,27 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -30,7 +36,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import id.arafindev.sipsayacatat.R
+import id.arafindev.sipsayacatat.domain.model.ApiFailure
+import id.arafindev.sipsayacatat.domain.model.AuthSession
+import id.arafindev.sipsayacatat.domain.model.AuthUser
+import id.arafindev.sipsayacatat.domain.model.RecoveryActionType
 import id.arafindev.sipsayacatat.domain.model.ThemeMode
+import id.arafindev.sipsayacatat.ui.auth.AccountStatusMessage
+import id.arafindev.sipsayacatat.ui.components.FriendlyStateBanner
+import id.arafindev.sipsayacatat.ui.components.toLocalizedCopy
 import id.arafindev.sipsayacatat.ui.theme.SipSayaCatatTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -38,8 +51,15 @@ import id.arafindev.sipsayacatat.ui.theme.SipSayaCatatTheme
 fun SettingsScreen(
     themeMode: ThemeMode,
     currentLanguageTag: String,
+    authSession: AuthSession?,
+    isCheckingSession: Boolean,
+    accountStatusMessage: AccountStatusMessage?,
+    accountApiError: ApiFailure?,
     onSelectThemeMode: (ThemeMode) -> Unit,
     onSelectLanguage: (String) -> Unit,
+    onOpenSignIn: () -> Unit,
+    onVerifySession: () -> Unit,
+    onSignOut: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val isIndonesian = currentLanguageTag.startsWith("in", ignoreCase = true) ||
@@ -124,26 +144,107 @@ fun SettingsScreen(
                 }
             }
 
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                color = MaterialTheme.colorScheme.secondaryContainer,
-                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                shape = RoundedCornerShape(16.dp),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            SettingsCard(
+                title = stringResource(R.string.settings_sync_title),
+                subtitle = if (authSession != null) {
+                    stringResource(R.string.settings_sync_signed_in_subtitle, authSession.user.email)
+                } else {
+                    stringResource(R.string.settings_sync_guest_body)
+                }
             ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.settings_sync_title),
-                        style = MaterialTheme.typography.titleSmall,
-                        modifier = Modifier.semantics { heading() }
+                if (accountApiError != null) {
+                    val copy = accountApiError.toLocalizedCopy()
+                    FriendlyStateBanner(
+                        title = copy.titleRes?.let { stringResource(it) },
+                        message = stringResource(copy.bodyRes),
+                        actionLabel = copy.actionLabelRes?.let { stringResource(it) },
+                        onActionClick = copy.actionLabelRes?.let {
+                            {
+                                when (accountApiError.action) {
+                                    RecoveryActionType.SIGN_IN -> onOpenSignIn()
+                                    else -> onVerifySession()
+                                }
+                            }
+                        },
+                        isError = true
                     )
+                } else if (accountStatusMessage != null) {
+                    val statusRes = when (accountStatusMessage) {
+                        AccountStatusMessage.SESSION_VERIFIED -> R.string.settings_sync_verified_message
+                        AccountStatusMessage.SIGNED_OUT -> R.string.settings_sync_signed_out_message
+                    }
+                    FriendlyStateBanner(message = stringResource(statusRes))
+                }
+
+                if (authSession == null) {
+                    Button(
+                        onClick = onOpenSignIn,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        ),
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 48.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.action_sign_in_to_sync),
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    }
+                } else {
                     Text(
-                        text = stringResource(R.string.settings_sync_coming_soon),
-                        style = MaterialTheme.typography.bodyMedium
+                        text = stringResource(R.string.settings_sync_signed_in_body),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Button(
+                            onClick = onVerifySession,
+                            enabled = !isCheckingSession,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary
+                            ),
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .defaultMinSize(minHeight = 48.dp)
+                        ) {
+                            if (isCheckingSession) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(18.dp),
+                                    strokeWidth = 2.dp,
+                                    color = MaterialTheme.colorScheme.onPrimary
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = stringResource(R.string.settings_sync_checking),
+                                    style = MaterialTheme.typography.labelLarge
+                                )
+                            } else {
+                                Text(
+                                    text = stringResource(R.string.settings_sync_verify_action),
+                                    style = MaterialTheme.typography.labelLarge
+                                )
+                            }
+                        }
+                        OutlinedButton(
+                            onClick = onSignOut,
+                            enabled = !isCheckingSession,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.settings_sync_sign_out),
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -207,28 +308,49 @@ private fun SettingsOptionChip(label: String, selected: Boolean, onClick: () -> 
     )
 }
 
-@Preview(showBackground = true, name = "Settings — Light")
+@Preview(showBackground = true, name = "Settings — Light (Guest)")
 @Composable
 private fun SettingsLightPreview() {
     SipSayaCatatTheme(darkTheme = false) {
         SettingsScreen(
             themeMode = ThemeMode.SYSTEM,
             currentLanguageTag = "en",
+            authSession = null,
+            isCheckingSession = false,
+            accountStatusMessage = null,
+            accountApiError = null,
             onSelectThemeMode = {},
-            onSelectLanguage = {}
+            onSelectLanguage = {},
+            onOpenSignIn = {},
+            onVerifySession = {},
+            onSignOut = {}
         )
     }
 }
 
-@Preview(showBackground = true, name = "Settings — Dark")
+@Preview(showBackground = true, name = "Settings — Dark (Signed In)")
 @Composable
 private fun SettingsDarkPreview() {
     SipSayaCatatTheme(darkTheme = true) {
         SettingsScreen(
             themeMode = ThemeMode.DARK,
             currentLanguageTag = "in",
+            authSession = AuthSession(
+                token = "preview",
+                user = AuthUser(
+                    id = "user-1",
+                    email = "akmal@example.com",
+                    createdAt = "2026-12-14T00:00:00.000Z"
+                )
+            ),
+            isCheckingSession = false,
+            accountStatusMessage = AccountStatusMessage.SESSION_VERIFIED,
+            accountApiError = null,
             onSelectThemeMode = {},
-            onSelectLanguage = {}
+            onSelectLanguage = {},
+            onOpenSignIn = {},
+            onVerifySession = {},
+            onSignOut = {}
         )
     }
 }
