@@ -67,7 +67,8 @@ class NoteSyncRepositoryImpl(
 
         return@withLock try {
             val response = api.syncNotes(requestDto)
-            reconcileRoomWithResponse(
+
+            val newlyPulledNoteIds = reconcileRoomWithResponse(
                 pushedUpdatedAtById = pushedUpdatedAtById,
                 appliedIds = response.appliedIds,
                 serverNotes = response.notes
@@ -80,7 +81,8 @@ class NoteSyncRepositoryImpl(
                 skippedCount = response.skippedIds.size,
                 pulledCount = response.notes.size,
                 serverTime = response.serverTime,
-                wasInitialSync = isInitialSync
+                wasInitialSync = isInitialSync,
+                newlyPulledNoteIds = newlyPulledNoteIds
             )
             logger.d(
                 LogTags.SYNC,
@@ -106,13 +108,14 @@ class NoteSyncRepositoryImpl(
         pushedUpdatedAtById: Map<String, String>,
         appliedIds: List<String>,
         serverNotes: List<NoteDto>
-    ) {
+    ): List<String> {
         val candidateIds = (serverNotes.map { it.id } + appliedIds).distinct()
-        if (candidateIds.isEmpty()) return
+        if (candidateIds.isEmpty()) return emptyList()
 
         val currentLocalById = noteDao.getNotesByIds(candidateIds).associateBy { it.id }
         val entitiesToUpsert = mutableListOf<NoteEntity>()
         val serverNoteIds = HashSet<String>(serverNotes.size)
+        val newlyPulledNoteIds = mutableListOf<String>()
 
         for (serverNote in serverNotes) {
             serverNoteIds.add(serverNote.id)
@@ -122,6 +125,10 @@ class NoteSyncRepositoryImpl(
                 local.syncStatus != SyncStatus.SYNCED &&
                 local.updatedAt != pushedTimestamp &&
                 isStrictlyNewer(local.updatedAt, serverNote.updatedAt)
+
+            if (local == null && serverNote.deletedAt == null) {
+                newlyPulledNoteIds.add(serverNote.id)
+            }
 
             if (editedDuringInFlightSync) {
                 logger.d(
@@ -146,6 +153,8 @@ class NoteSyncRepositoryImpl(
         if (entitiesToUpsert.isNotEmpty()) {
             noteDao.upsertNotes(entitiesToUpsert)
         }
+
+        return newlyPulledNoteIds
     }
 
     private fun NoteEntity.toSyncItemDto(): SyncNoteItemDto = SyncNoteItemDto(

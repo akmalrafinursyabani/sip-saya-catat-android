@@ -10,18 +10,24 @@ import id.arafindev.sipsayacatat.domain.model.RecoveryActionType
 import id.arafindev.sipsayacatat.domain.model.SyncSummary
 import id.arafindev.sipsayacatat.domain.repository.NoteSyncRepository
 import id.arafindev.sipsayacatat.ui.sync.SyncBannerType
+import id.arafindev.sipsayacatat.ui.sync.SyncUiEvent
 import id.arafindev.sipsayacatat.ui.sync.SyncViewModel
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -113,6 +119,127 @@ class SyncViewModelTest {
         assertEquals(RecoveryActionType.RETRY, vm.uiState.value.syncError?.action)
     }
 
+    @Test
+    fun syncViewModel_whenDeltaSyncPullsNewNotes_emitsNewNoteSyncedEvent() = runTest {
+        val fakeRepo = FakeSyncRepository(
+            nextResult = AppResult.Success(
+                SyncSummary(
+                    pushedCount = 0,
+                    appliedCount = 0,
+                    skippedCount = 0,
+                    pulledCount = 3,
+                    serverTime = "2026-12-14T10:05:00.000Z",
+                    wasInitialSync = false,
+                    newlyPulledNoteIds = listOf("web-new-1", "web-new-2")
+                )
+            )
+        )
+        val vm = SyncViewModel(fakeRepo, NoOpAppLogger)
+        val emitted = mutableListOf<SyncUiEvent>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            vm.events.collect { emitted.add(it) }
+        }
+
+        vm.syncNow(showSuccessBanner = false)
+        advanceUntilIdle()
+
+        assertEquals(
+            listOf(SyncUiEvent.NewNoteSynced(noteId = "web-new-1", count = 2)),
+            emitted
+        )
+    }
+
+    @Test
+    fun syncViewModel_whenInitialLoginPullsNotes_doesNotEmitNewNoteSyncedEvent() = runTest {
+        val fakeRepo = FakeSyncRepository(
+            nextResult = AppResult.Success(
+                SyncSummary(
+                    pushedCount = 0,
+                    appliedCount = 0,
+                    skippedCount = 0,
+                    pulledCount = 2,
+                    serverTime = "2026-12-14T10:00:00.000Z",
+                    wasInitialSync = true,
+                    newlyPulledNoteIds = listOf("cloud-1", "cloud-2")
+                )
+            )
+        )
+        val vm = SyncViewModel(fakeRepo, NoOpAppLogger)
+        val emitted = mutableListOf<SyncUiEvent>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            vm.events.collect { emitted.add(it) }
+        }
+
+        vm.onSessionChanged(
+            AuthSession(
+                token = "jwt",
+                user = AuthUser("u1", "akmal@example.com", "2026-12-14T00:00:00.000Z"),
+                lastSyncedAt = null
+            )
+        )
+        advanceUntilIdle()
+
+        assertTrue(emitted.isEmpty())
+    }
+
+    @Test
+    fun syncViewModel_whenForegroundPollTicks_skipsGuestAndRunsQuietSyncWhenSignedIn() = runTest {
+        val fakeRepo = FakeSyncRepository()
+        val vm = SyncViewModel(fakeRepo, NoOpAppLogger)
+
+        // Guest mode: poll tick must not hit the API
+        vm.onForegroundPollTick()
+        advanceUntilIdle()
+        assertEquals(0, fakeRepo.calls)
+
+        // Signed in: login runs sync #1, then foreground poll tick runs quiet sync #2
+        vm.onSessionChanged(
+            AuthSession(
+                token = "jwt",
+                user = AuthUser("u1", "akmal@example.com", "2026-12-14T00:00:00.000Z"),
+                lastSyncedAt = "2026-12-14T09:00:00.000Z"
+            )
+        )
+        advanceUntilIdle()
+        assertEquals(1, fakeRepo.calls)
+
+        vm.onForegroundPollTick()
+        advanceUntilIdle()
+
+        assertEquals(2, fakeRepo.calls)
+        assertNull(vm.uiState.value.bannerType)
+    }
+
+    @Test
+    fun syncViewModel_whenSyncButtonPressedWhileInFlight_onlyMakesOneRequest() = runTest {
+        val gate = CompletableDeferred<AppResult<SyncSummary>>()
+        val fakeRepo = FakeSyncRepository(onSync = { gate.await() })
+        val vm = SyncViewModel(fakeRepo, NoOpAppLogger)
+
+        vm.syncNow(showSuccessBanner = true)
+        runCurrent() // First request is now in-flight (isSyncing == true)
+
+        vm.syncNow(showSuccessBanner = true)
+        vm.syncNow(showSuccessBanner = true)
+        vm.syncNow(showSuccessBanner = true)
+
+        gate.complete(
+            AppResult.Success(
+                SyncSummary(
+                    pushedCount = 0,
+                    appliedCount = 0,
+                    skippedCount = 0,
+                    pulledCount = 0,
+                    serverTime = "2026-12-14T10:10:00.000Z",
+                    wasInitialSync = false
+                )
+            )
+        )
+        advanceUntilIdle()
+
+        assertEquals(1, fakeRepo.calls)
+    }
+
     private class FakeSyncRepository(
         private val nextResult: AppResult<SyncSummary> = AppResult.Success(
             SyncSummary(
@@ -123,12 +250,13 @@ class SyncViewModelTest {
                 serverTime = "2026-12-14T10:00:00.000Z",
                 wasInitialSync = false
             )
-        )
+        ),
+        private val onSync: (suspend () -> AppResult<SyncSummary>)? = null
     ) : NoteSyncRepository {
         var calls = 0
         override suspend fun syncNow(): AppResult<SyncSummary> {
             calls++
-            return nextResult
+            return onSync?.invoke() ?: nextResult
         }
     }
 }

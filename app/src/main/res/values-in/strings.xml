@@ -119,6 +119,9 @@
     <string name="sign_out_unsynced_body">Ada %1$d catatan yang belum tersinkron ke akunmu. Sinkronkan dulu biar catatan tetap terhubung ke akun ini, atau tetap keluar agar catatan tetap tersimpan di perangkat ini saja.</string>
     <string name="snackbar_signed_in">Berhasil masuk sebagai %1$s!</string>
     <string name="snackbar_signed_out">Kamu sudah berhasil keluar.</string>
+    <string name="snackbar_new_note_synced">Catatan baru masuk</string>
+    <string name="snackbar_new_notes_synced">%1$d catatan baru masuk</string>
+    <string name="action_see_new_note">Lihat catatan</string>
     <string name="action_sync_and_sign_out">Sinkronkan &amp; keluar</string>
     <string name="action_sign_out_anyway">Tetap keluar</string>
     <string name="action_cancel">Batal</string>

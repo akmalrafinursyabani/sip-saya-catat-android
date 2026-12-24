@@ -290,6 +290,69 @@ class NoteSyncRepositoryTest {
             assertNull(dao.raw("yoru-note"))
         }
 
+    @Test
+    fun syncNow_whenDeltaPullsMixedNotes_returnsOnlyBrandNewActiveNoteIds() = runTest {
+        // 1. ARRANGE — set up fake local DB, signed-in session, and fake server response
+        val dao = InMemoryNoteDao()
+        dao.upsertNote(
+            sampleEntity(
+                id = "existing-1",
+                title = "Already on phone",
+                updatedAt = "2026-12-14T08:00:00.000Z",
+                syncStatus = SyncStatus.SYNCED
+            )
+        )
+        val storage = InMemorySessionStorage(
+            initialSession = AuthSession(
+                token = "jwt-1",
+                user = AuthUser("u1", "akmal@example.com", "2026-12-14T00:00:00.000Z"),
+                lastSyncedAt = "2026-12-14T08:00:00.000Z" // non-null = delta sync!
+            )
+        )
+        val api = FakeSyncApi {
+            SyncResponseDto(
+                serverTime = "2026-12-14T09:00:00.000Z",
+                appliedIds = emptyList(),
+                skippedIds = emptyList(),
+                notes = listOf(
+                    sampleNoteDto(
+                        id = "mynote-1",
+                        title = "Note 1",
+                        updatedAt = "2026-12-13T08:00:00.000Z",
+                        deletedAt = "2026-12-14T08:00:00.000Z"
+                    ),
+                    sampleNoteDto(
+                        id = "existing-1",
+                        title = "Note 1",
+                        updatedAt = "2026-12-13T08:00:00.000Z",
+                        deletedAt = null
+                    ),
+                    sampleNoteDto(
+                        id = "web-new-1",
+                        title = "Note 1",
+                        updatedAt = "2026-12-13T08:00:00.000Z",
+                        deletedAt = null
+                    )
+                )
+            )
+        }
+        val repo = NoteSyncRepositoryImpl(
+            dao,
+            api,
+            storage,
+            ApiErrorMapper(logger = NoOpAppLogger),
+            NoOpAppLogger
+        )
+
+        // 2. ACT — call the real method we are testing
+        val result = repo.syncNow()
+
+        // 3. ASSERT — unwrap Success and verify the exact result
+        assertTrue(result is AppResult.Success)
+        val summary = (result as AppResult.Success).data
+        assertEquals(listOf("web-new-1"), summary.newlyPulledNoteIds)
+    }
+
     private fun sampleEntity(id: String, title: String, updatedAt: String, syncStatus: SyncStatus) = NoteEntity(
         id = id,
         title = title,

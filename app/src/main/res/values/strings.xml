@@ -119,6 +119,9 @@
     <string name="sign_out_unsynced_body">You have %1$d note(s) not synced to your account yet. Sync first so they stay safely linked to this account, or sign out anyway to leave them on this device only.</string>
     <string name="snackbar_signed_in">Signed in as %1$s!</string>
     <string name="snackbar_signed_out">You\'ve signed out safely.</string>
+    <string name="snackbar_new_note_synced">New note synced</string>
+    <string name="snackbar_new_notes_synced">%1$d new notes synced</string>
+    <string name="action_see_new_note">See new note</string>
     <string name="action_sync_and_sign_out">Sync &amp; sign out</string>
     <string name="action_sign_out_anyway">Sign out anyway</string>
     <string name="action_cancel">Cancel</string>
