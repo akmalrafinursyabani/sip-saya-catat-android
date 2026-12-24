@@ -13,8 +13,11 @@ import id.arafindev.sipsayacatat.domain.model.SyncSummary
 import id.arafindev.sipsayacatat.domain.repository.NoteSyncRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -32,6 +35,10 @@ data class SyncUiState(
     val syncError: ApiFailure? = null
 )
 
+sealed interface SyncUiEvent {
+    data class NewNoteSynced(val noteId: String, val count: Int) : SyncUiEvent
+}
+
 class SyncViewModel(
     private val syncRepository: NoteSyncRepository,
     private val logger: AppLogger = NoOpAppLogger,
@@ -40,6 +47,9 @@ class SyncViewModel(
 
     private val _uiState = MutableStateFlow(SyncUiState())
     val uiState: StateFlow<SyncUiState> = _uiState.asStateFlow()
+
+    private val _events = MutableSharedFlow<SyncUiEvent>(extraBufferCapacity = 1)
+    val events: SharedFlow<SyncUiEvent> = _events.asSharedFlow()
 
     private var lastObservedSessionUserId: String? = null
     private var isSignedIn: Boolean = false
@@ -78,6 +88,12 @@ class SyncViewModel(
     fun onAppResumed() {
         if (!isSignedIn || _uiState.value.isSyncing) return
         logger.d(LogTags.SYNC, "App resumed while signed in; running quiet delta sync")
+        syncNow(showSuccessBanner = false)
+    }
+
+    fun onForegroundPollTick() {
+        if (!isSignedIn || _uiState.value.isSyncing) return
+        logger.d(LogTags.SYNC, "Foreground poll tick while signed in; running quiet delta sync")
         syncNow(showSuccessBanner = false)
     }
 
@@ -130,8 +146,17 @@ class SyncViewModel(
                         syncError = null
                     )
                 }
+                if (!summary.wasInitialSync && summary.newlyPulledNoteIds.isNotEmpty()) {
+                    _events.tryEmit(
+                        SyncUiEvent.NewNoteSynced(
+                            noteId = summary.newlyPulledNoteIds.first(),
+                            count = summary.newlyPulledNoteIds.size
+                        )
+                    )
+                }
                 result
             }
+
             is AppResult.Failure -> {
                 _uiState.update {
                     it.copy(

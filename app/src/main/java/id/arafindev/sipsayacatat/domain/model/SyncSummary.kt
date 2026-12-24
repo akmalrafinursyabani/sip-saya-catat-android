@@ -9,5 +9,6 @@ data class SyncSummary(
     val skippedCount: Int,
     val pulledCount: Int,
     val serverTime: String,
-    val wasInitialSync: Boolean
+    val wasInitialSync: Boolean,
+    val newlyPulledNoteIds: List<String> = emptyList()
 )

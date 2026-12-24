@@ -16,8 +16,10 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -31,6 +33,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
@@ -57,9 +60,12 @@ import id.arafindev.sipsayacatat.ui.editor.NoteEditorViewModel
 import id.arafindev.sipsayacatat.ui.notes.NoteListScreen
 import id.arafindev.sipsayacatat.ui.notes.NoteListViewModel
 import id.arafindev.sipsayacatat.ui.settings.SettingsScreen
+import id.arafindev.sipsayacatat.ui.sync.SyncUiEvent
 import id.arafindev.sipsayacatat.ui.sync.SyncViewModel
 import id.arafindev.sipsayacatat.ui.theme.SipSayaCatatTheme
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 class MainActivity : AppCompatActivity() {
 
@@ -190,6 +196,43 @@ class MainActivity : AppCompatActivity() {
                 val currentRoute = backStackEntry?.destination?.route
                 val showBottomBar = currentRoute == ROUTE_NOTE_LIST || currentRoute == ROUTE_SETTINGS
                 val currentTag = currentAppLanguageTag()
+
+                LaunchedEffect(authSession?.user?.id, currentRoute, lifecycleOwner) {
+                    if (authSession == null || currentRoute != ROUTE_NOTE_LIST) return@LaunchedEffect
+                    lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                        while (true) {
+                            delay(FOREGROUND_SYNC_INTERVAL_MS)
+                            syncViewModel.onForegroundPollTick()
+                        }
+                    }
+                }
+
+                LaunchedEffect(syncViewModel, navController) {
+                    syncViewModel.events.collect { event ->
+                        when (event) {
+                            is SyncUiEvent.NewNoteSynced -> {
+                                val message = if (event.count == 1) {
+                                    getString(R.string.snackbar_new_note_synced)
+                                } else {
+                                    getString(R.string.snackbar_new_notes_synced, event.count)
+                                }
+                                snackbarHostState.currentSnackbarData?.dismiss()
+                                val actionResult = withTimeoutOrNull(NEW_NOTE_SNACKBAR_DURATION_MS) {
+                                    snackbarHostState.showSnackbar(
+                                        message = message,
+                                        actionLabel = getString(R.string.action_see_new_note),
+                                        duration = SnackbarDuration.Indefinite
+                                    )
+                                }
+                                if (actionResult == SnackbarResult.ActionPerformed) {
+                                    navController.navigate("editor/${event.noteId}") {
+                                        launchSingleTop = true
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
 
                 Scaffold(
                     containerColor = MaterialTheme.colorScheme.background,
@@ -381,5 +424,7 @@ class MainActivity : AppCompatActivity() {
         private const val ROUTE_SIGN_IN = "sign_in"
         private const val ARG_NOTE_ID = "noteId"
         private const val ROUTE_NOTE_EDITOR = "editor/{$ARG_NOTE_ID}"
+        private const val FOREGROUND_SYNC_INTERVAL_MS = 20_000L
+        private const val NEW_NOTE_SNACKBAR_DURATION_MS = 5_000L
     }
 }
